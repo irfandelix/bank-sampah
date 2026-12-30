@@ -153,7 +153,7 @@ export function AppShell({
               <Icon className="w-4 h-4 shrink-0" aria-hidden={true} />
               <span className="truncate max-w-full">{item.label.split(" ")[0]}</span>
               {typeof item.badge === "number" && item.badge > 0 && (
-                <span className="absolute top-1.5 right-2 w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">
+                <span className="absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center tab-nums">
                   {item.badge}
                 </span>
               )}

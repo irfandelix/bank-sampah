@@ -71,7 +71,7 @@ export default function LoginPage() {
                 setError("");
               }}
               className={`py-2 px-3 text-xs font-semibold rounded-md min-h-[40px] flex items-center justify-center gap-1.5 transition-colors ${
-                mode === "nasabah" ? "bg-white text-[#0f766e] shadow-xs border border-[#e1e5e3]" : "text-[#4b5563]"
+                mode === "nasabah" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" aria-hidden={true} />
@@ -86,7 +86,7 @@ export default function LoginPage() {
                 setError("");
               }}
               className={`py-2 px-3 text-xs font-semibold rounded-md min-h-[40px] flex items-center justify-center gap-1.5 transition-colors ${
-                mode === "pengurus" ? "bg-white text-[#0f766e] shadow-xs border border-[#e1e5e3]" : "text-[#4b5563]"
+                mode === "pengurus" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" aria-hidden={true} />
@@ -156,16 +156,16 @@ export default function LoginPage() {
         </section>
 
         {/* Demo Quick-Fill Panel (Prototype Only) */}
-        <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1a3d4a]">
+        <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+          <div className="px-4 py-2.5 bg-[#f7f9f8] border-b border-[#e1e5e3] flex items-center gap-1.5 text-xs font-semibold text-[#1a3d4a]">
             <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
-            Akun Demo Prototype (Klik untuk isi otomatis)
+            Akun Demo Prototype (klik untuk isi otomatis)
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#e1e5e3] text-xs">
             <button
               type="button"
               onClick={() => fillDemo("pengurus", "bendahara", "bendahara123")}
-              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+              className="px-3.5 py-2.5 hover:bg-[#e6f4f1] text-left min-h-[46px] transition-colors"
             >
               <div className="font-semibold text-[#0a0a0a]">Bendahara</div>
               <div className="text-[#4b5563] tab-nums">bendahara</div>
@@ -173,7 +173,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => fillDemo("pengurus", "petugas", "petugas123")}
-              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+              className="px-3.5 py-2.5 hover:bg-[#e6f4f1] text-left min-h-[46px] transition-colors"
             >
               <div className="font-semibold text-[#0a0a0a]">Petugas</div>
               <div className="text-[#4b5563] tab-nums">petugas</div>
@@ -181,7 +181,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => fillDemo("nasabah", "172026001", "123456")}
-              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+              className="px-3.5 py-2.5 hover:bg-[#e6f4f1] text-left min-h-[46px] transition-colors"
             >
               <div className="font-semibold text-[#0a0a0a]">Nasabah</div>
               <div className="text-[#4b5563] tab-nums">172026001</div>
