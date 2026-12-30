@@ -47,6 +47,9 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   create_user: { label: "Akun Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_harga: { label: "Update Harga", className: "bg-teal-50 text-teal-800 border-teal-200" },
+  tambah_kategori: { label: "Tambah Kategori", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  ubah_kategori: { label: "Ubah Kategori", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  hapus_kategori: { label: "Hapus Kategori", className: "bg-rose-50 text-rose-800 border-rose-200" },
   create_setor: { label: "Input Setoran", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   ajukan_tarik_tunai: { label: "Ajukan Tarik Tunai", className: "bg-amber-50 text-amber-800 border-amber-200" },
   setujui_tarik_tunai: { label: "Setujui Tarik Tunai", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
@@ -67,6 +70,9 @@ export default function BendaharaPage() {
     createAccount,
     updateAccountStatus,
     updateCategoryPrice,
+    addCategory,
+    renameCategory,
+    deleteCategory,
     approveWithdrawal,
     rejectWithdrawal,
     directWithdrawal,
@@ -84,6 +90,10 @@ export default function BendaharaPage() {
   const [newPrice, setNewPrice] = useState("");
   const [priceDate, setPriceDate] = useState(toISODate(new Date(2026, 1, 27)));
   const [priceNote, setPriceNote] = useState("");
+  const [newCatName, setNewCatName] = useState("");
+  const [newCatPrice, setNewCatPrice] = useState("");
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editingCatName, setEditingCatName] = useState("");
 
   // Account management state
   const [statusFilter, setStatusFilter] = useState<"semua" | AccountStatus>("semua");
@@ -676,6 +686,154 @@ export default function BendaharaPage() {
                       </td>
                     </tr>
                   ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Pengaturan Kategori Sampah ({state.categories.length})</h2>
+              <p className="text-xs text-[#4b5563]">
+                Tambah, ubah nama, atau hapus kategori yang belum pernah dipakai di transaksi. Perubahan nama tidak mengubah riwayat transaksi lama.
+              </p>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const res = addCategory(newCatName, Number.parseInt(newCatPrice, 10));
+                setFeedback(res);
+                if (res.ok) {
+                  setNewCatName("");
+                  setNewCatPrice("");
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end"
+            >
+              <div className="space-y-1">
+                <label htmlFor="new-cat-name" className="block text-xs font-semibold">Nama Kategori Baru</label>
+                <input
+                  id="new-cat-name"
+                  type="text"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  placeholder="Contoh: Botol Kaca / Jelantah"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="new-cat-price" className="block text-xs font-semibold">Harga Acuan Awal (Rp/kg)</label>
+                <input
+                  id="new-cat-price"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={newCatPrice}
+                  onChange={(e) => setNewCatPrice(e.target.value)}
+                  placeholder="Contoh: 1000"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px] tab-nums"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[42px]"
+              >
+                <Plus className="w-4 h-4" aria-hidden={true} />
+                Tambah Kategori
+              </button>
+            </form>
+
+            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
+              <table className="w-full text-left text-xs border-collapse min-w-[540px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2 px-3 font-semibold">Jenis Sampah</th>
+                    <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Harga Acuan</th>
+                    <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Terima Bersih</th>
+                    <th className="py-2 px-3 font-semibold text-center whitespace-nowrap">Dipakai</th>
+                    <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {state.categories.map((cat) => {
+                    const usageCount = state.deposits.reduce(
+                      (acc, d) => acc + d.items.filter((i) => i.sampahId === cat.id).length,
+                      0,
+                    );
+                    const isEditing = editingCatId === cat.id;
+                    return (
+                      <tr key={cat.id}>
+                        <td className="py-2 px-3 font-medium text-[#0a0a0a]">
+                          {isEditing ? (
+                            <input
+                              type="text"
+                              aria-label="Nama kategori baru"
+                              value={editingCatName}
+                              onChange={(e) => setEditingCatName(e.target.value)}
+                              className="w-full px-2 py-1.5 text-xs border border-[#0f766e] rounded bg-white"
+                              autoFocus
+                            />
+                          ) : (
+                            cat.nama
+                          )}
+                        </td>
+                        <td className="py-2 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(cat.hargaPerKg)}/kg</td>
+                        <td className="py-2 px-3 text-right font-semibold text-[#0f766e] tab-nums whitespace-nowrap">
+                          {formatRupiah(Math.round(cat.hargaPerKg * 0.8))}/kg
+                        </td>
+                        <td className="py-2 px-3 text-center tab-nums text-[#4b5563]">{usageCount}x</td>
+                        <td className="py-2 px-3 text-right whitespace-nowrap">
+                          {isEditing ? (
+                            <div className="inline-flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = renameCategory(cat.id, editingCatName);
+                                  setFeedback(res);
+                                  if (res.ok) setEditingCatId(null);
+                                }}
+                                className="px-2.5 py-1 rounded bg-[#0f766e] text-white font-semibold min-h-[30px]"
+                              >
+                                Simpan
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingCatId(null)}
+                                className="px-2.5 py-1 rounded border border-[#e1e5e3] font-semibold min-h-[30px]"
+                              >
+                                Batal
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="inline-flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingCatId(cat.id);
+                                  setEditingCatName(cat.nama);
+                                }}
+                                className="px-2.5 py-1 rounded border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[30px]"
+                              >
+                                Ubah
+                              </button>
+                              <button
+                                type="button"
+                                disabled={usageCount > 0}
+                                title={usageCount > 0 ? "Tidak bisa dihapus karena sudah dipakai di transaksi" : "Hapus kategori"}
+                                onClick={() => setFeedback(deleteCategory(cat.id))}
+                                className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:hover:bg-transparent font-semibold min-h-[30px]"
+                              >
+                                Hapus
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

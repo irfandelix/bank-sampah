@@ -46,6 +46,9 @@ interface StoreContextValue {
   }) => ActionResult;
   updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => ActionResult;
   updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => ActionResult;
+  addCategory: (nama: string, hargaPerKg: number) => ActionResult;
+  renameCategory: (sampahId: string, newName: string) => ActionResult;
+  deleteCategory: (sampahId: string) => ActionResult;
   createDeposit: (nasabahId: string, items: { sampahId: string; beratGram: number }[]) => ActionResult & { tx?: DepositTransaction };
   requestWithdrawal: (catatan: string) => ActionResult;
   approveWithdrawal: (withdrawalId: string) => ActionResult;
@@ -377,6 +380,92 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: `Harga ${cat.nama} diperbarui menjadi Rp ${newPrice.toLocaleString("id-ID")}/kg` };
   };
 
+  const addCategory: StoreContextValue["addCategory"] = (nama, hargaPerKg) => {
+    if (!currentUser || currentUser.role !== "bendahara") {
+      return { ok: false, message: "Hanya bendahara yang dapat menambah kategori" };
+    }
+    const cleanName = nama.trim();
+    if (!cleanName) return { ok: false, message: "Nama kategori wajib diisi" };
+    if (!Number.isInteger(hargaPerKg) || hargaPerKg <= 0) {
+      return { ok: false, message: "Harga awal harus bilangan bulat positif (Rupiah)" };
+    }
+    if (state.categories.some((c) => c.nama.toLowerCase() === cleanName.toLowerCase())) {
+      return { ok: false, message: "Nama kategori sudah ada" };
+    }
+    const slugBase = cleanName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "") || "kategori";
+    const id = state.categories.some((c) => c.id === slugBase) ? `${slugBase}-${Date.now().toString(36)}` : slugBase;
+    const now = new Date();
+    const fridayISO = toISODate(getFridayOfWeek(now));
+
+    setState((prev) => ({
+      ...prev,
+      categories: [
+        ...prev.categories,
+        { id, unitId: APP_CONFIG.unitId, nama: cleanName, satuan: "kg", hargaPerKg, updatedAt: now.toISOString() },
+      ],
+      priceHistory: [
+        ...prev.priceHistory,
+        {
+          id: newId("ph"),
+          unitId: APP_CONFIG.unitId,
+          sampahId: id,
+          hargaPerKg,
+          berlakuMulai: now.toISOString(),
+          tanggalAcuanJumat: fridayISO,
+          diubahOleh: currentUser.uid,
+          catatan: "Kategori baru",
+        },
+      ],
+      auditLogs: addAudit(prev, "tambah_kategori", id, `Kategori baru: ${cleanName} (${hargaPerKg}/kg)`),
+    }));
+    return { ok: true, message: `Kategori "${cleanName}" berhasil ditambahkan` };
+  };
+
+  const renameCategory: StoreContextValue["renameCategory"] = (sampahId, newName) => {
+    if (!currentUser || currentUser.role !== "bendahara") {
+      return { ok: false, message: "Hanya bendahara yang dapat mengubah kategori" };
+    }
+    const cleanName = newName.trim();
+    if (!cleanName) return { ok: false, message: "Nama kategori tidak boleh kosong" };
+    const cat = state.categories.find((c) => c.id === sampahId);
+    if (!cat) return { ok: false, message: "Kategori tidak ditemukan" };
+    if (cat.nama === cleanName) return { ok: true, message: "Tidak ada perubahan nama" };
+    if (state.categories.some((c) => c.id !== sampahId && c.nama.toLowerCase() === cleanName.toLowerCase())) {
+      return { ok: false, message: "Nama kategori sudah dipakai" };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      categories: prev.categories.map((c) =>
+        c.id === sampahId ? { ...c, nama: cleanName, updatedAt: new Date().toISOString() } : c,
+      ),
+      auditLogs: addAudit(prev, "ubah_kategori", sampahId, `Ubah nama kategori: "${cat.nama}" menjadi "${cleanName}"`),
+    }));
+    return { ok: true, message: `Kategori diubah menjadi "${cleanName}"` };
+  };
+
+  const deleteCategory: StoreContextValue["deleteCategory"] = (sampahId) => {
+    if (!currentUser || currentUser.role !== "bendahara") {
+      return { ok: false, message: "Hanya bendahara yang dapat menghapus kategori" };
+    }
+    const cat = state.categories.find((c) => c.id === sampahId);
+    if (!cat) return { ok: false, message: "Kategori tidak ditemukan" };
+    const used = state.deposits.some((d) => d.items.some((i) => i.sampahId === sampahId));
+    if (used) {
+      return { ok: false, message: `Kategori "${cat.nama}" sudah dipakai di riwayat transaksi sehingga tidak bisa dihapus` };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      categories: prev.categories.filter((c) => c.id !== sampahId),
+      auditLogs: addAudit(prev, "hapus_kategori", sampahId, `Hapus kategori belum terpakai: "${cat.nama}"`),
+    }));
+    return { ok: true, message: `Kategori "${cat.nama}" berhasil dihapus` };
+  };
+
   const createDeposit: StoreContextValue["createDeposit"] = (nasabahId, draftItems) => {
     if (!currentUser || (currentUser.role !== "petugas" && currentUser.role !== "bendahara")) {
       return { ok: false, message: "Akses ditolak" };
@@ -699,6 +788,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     createAccount,
     updateAccountStatus,
     updateCategoryPrice,
+    addCategory,
+    renameCategory,
+    deleteCategory,
     createDeposit,
     requestWithdrawal,
     approveWithdrawal,
