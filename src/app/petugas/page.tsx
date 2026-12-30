@@ -272,7 +272,7 @@ export default function PetugasPage() {
                 <div className="text-2xl font-bold tab-nums">{formatRupiah(preview.bagianNasabah)}</div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-[#b7ebd9]">Kas Pengelola (20%)</div>
+                <div className="text-xs text-[#b7ebd9]">Dana Pengelolaan (20%)</div>
                 <div className="text-xl font-bold tab-nums">{formatRupiah(preview.bagianPengelola)}</div>
               </div>
             </div>

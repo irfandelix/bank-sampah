@@ -220,7 +220,7 @@ export default function NasabahPage() {
                         {tx.items.map((i) => `${i.namaSaatTransaksi} (${formatKg(i.beratGram)})`).join(", ")}
                       </div>
                       <div className="text-xs text-[#4b5563] tab-nums mt-0.5">
-                        {formatDateID(tx.tanggal)} · Kotor {formatRupiah(tx.totalKotor)} · Pengelola {tx.pengelolaSharePercent}% ({formatRupiah(tx.bagianPengelola)})
+                        {formatDateID(tx.tanggal)} · Kotor {formatRupiah(tx.totalKotor)} · Dana Pengelolaan {tx.pengelolaSharePercent}% ({formatRupiah(tx.bagianPengelola)})
                       </div>
                     </div>
                     <div className="text-right shrink-0">
@@ -268,7 +268,7 @@ export default function NasabahPage() {
                       <th className="py-2.5 px-3 font-semibold">Tanggal</th>
                       <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Pengelola (20%)</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan (20%)</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Nasabah (80%)</th>
                     </tr>
                   </thead>
@@ -347,7 +347,7 @@ export default function NasabahPage() {
             <p className="font-semibold text-[#0a0a0a]">Catatan Rekening Koran:</p>
             <ul className="list-disc pl-4 space-y-1">
               <li>Harga satuan pada setiap baris transaksi adalah harga yang berlaku pada tanggal penimbangan (harga terkunci) dan tidak berubah mengikuti pembaruan harga periode berikutnya.</li>
-              <li>Pembulatan Rupiah penuh hanya dilakukan pada total akhir transaksi dengan pembagian 80% untuk nasabah dan 20% untuk pengelola bank sampah.</li>
+              <li>Setiap transaksi setoran menggunakan skema bagi hasil 80% untuk tabungan nasabah dan 20% untuk dana operasional pengelolaan bank sampah (pembelian karung, penimbangan, pengangkutan, dan pemilahan). Pembulatan Rupiah penuh hanya dilakukan pada total akhir transaksi.</li>
               <li>Rekap acuan mingguan berpatokan pada hari Jumat dengan format Minggu X (update per tanggal dd/mm/yyyy); jika pada suatu minggu tidak ada pembaruan harga, nilai mengikuti penetapan terakhir sebelumnya.</li>
               <li>Riwayat transaksi bersifat terkunci. Koreksi salah input dilakukan melalui jurnal penyesuaian oleh bendahara, bukan menghapus atau menimpa riwayat lama.</li>
             </ul>
@@ -407,6 +407,7 @@ export default function NasabahPage() {
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2.5 px-3 font-semibold">Periode ({selectedCategory?.nama})</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Harga Kotor / kg</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Estimasi Nasabah (80%)</th>
                     <th className="py-2.5 px-3 font-semibold">Status Acuan</th>
                   </tr>
                 </thead>
@@ -414,8 +415,11 @@ export default function NasabahPage() {
                   {carryRows.map((row) => (
                     <tr key={row.fridayISO}>
                       <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{row.label}</td>
-                      <td className="py-2.5 px-3 text-right font-bold tab-nums">
+                      <td className="py-2.5 px-3 text-right font-semibold tab-nums text-[#3a3a3c]">
                         {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
+                      </td>
+                      <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#0f766e]">
+                        {row.hargaPerKg !== null ? formatRupiah(Math.round(row.hargaPerKg * 0.8)) : "-"}
                       </td>
                       <td className="py-2.5 px-3">
                         {row.hargaPerKg === null ? (
@@ -438,16 +442,33 @@ export default function NasabahPage() {
           </section>
 
           <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+            <div className="px-4 py-3 border-b border-[#e1e5e3] space-y-0.5">
               <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar 15 Kategori Saat Ini</h2>
+              <p className="text-xs text-[#4b5563]">
+                Harga kotor merupakan nilai jual dasar. Angka 80% adalah estimasi masuk tabungan per kg sebelum pembulatan total akhir transaksi.
+              </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-px sm:bg-[#e1e5e3]">
-              {state.categories.map((cat) => (
-                <div key={cat.id} className="bg-white px-4 py-3 flex items-center justify-between gap-2 text-xs">
-                  <span className="font-medium text-[#0a0a0a]">{cat.nama}</span>
-                  <span className="font-bold text-[#0f766e] tab-nums shrink-0">{formatRupiah(cat.hargaPerKg)}/kg</span>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[420px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2.5 px-4 font-semibold">Jenis Sampah</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Harga Kotor (100%)</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Estimasi Nasabah (80%)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {state.categories.map((cat) => (
+                    <tr key={cat.id} className="bg-white">
+                      <td className="py-2.5 px-4 font-medium text-[#0a0a0a]">{cat.nama}</td>
+                      <td className="py-2.5 px-4 text-right tab-nums text-[#4b5563]">{formatRupiah(cat.hargaPerKg)}/kg</td>
+                      <td className="py-2.5 px-4 text-right font-bold text-[#0f766e] tab-nums">
+                        {formatRupiah(Math.round(cat.hargaPerKg * 0.8))}/kg
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
         </div>

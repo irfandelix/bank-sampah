@@ -188,7 +188,7 @@ export default function BendaharaPage() {
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2 hero-civic rounded-xl p-5 flex flex-col justify-between gap-3">
               <div>
-                <p className="text-xs opacity-90">Total Tabungan Nasabah (Bagian 80%)</p>
+                <p className="text-xs opacity-90">Total Titipan Tabungan Nasabah (80% · Hak Warga)</p>
                 <div className="text-3xl font-bold tab-nums tracking-tight mt-1">{formatRupiah(totalNasabahSaldo)}</div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
@@ -231,7 +231,7 @@ export default function BendaharaPage() {
                     <th className="py-2.5 px-3 font-semibold">Item</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Nasabah 80%</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Pengelola 20%</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan 20%</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e5e3]">
@@ -481,7 +481,8 @@ export default function BendaharaPage() {
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2 px-3 font-semibold">Periode</th>
-                    <th className="py-2 px-3 font-semibold text-right">Harga / kg</th>
+                    <th className="py-2 px-3 font-semibold text-right">Harga Kotor / kg</th>
+                    <th className="py-2 px-3 font-semibold text-right">Estimasi Nasabah (80%)</th>
                     <th className="py-2 px-3 font-semibold">Sumber</th>
                   </tr>
                 </thead>
@@ -489,8 +490,11 @@ export default function BendaharaPage() {
                   {carryRows.map((row) => (
                     <tr key={row.fridayISO}>
                       <td className="py-2 px-3 font-medium">{row.label}</td>
-                      <td className="py-2 px-3 text-right font-bold tab-nums">
+                      <td className="py-2 px-3 text-right font-semibold tab-nums text-[#3a3a3c]">
                         {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
+                      </td>
+                      <td className="py-2 px-3 text-right font-bold tab-nums text-[#0f766e]">
+                        {row.hargaPerKg !== null ? formatRupiah(Math.round(row.hargaPerKg * 0.8)) : "-"}
                       </td>
                       <td className="py-2 px-3 text-[#4b5563]">
                         {row.hargaPerKg === null ? "Belum ada data" : row.isCarryForward ? "Carry-forward" : "Penetapan baru"}
