@@ -108,7 +108,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const checkExpiry = () => {
       const last = state.lastActivityAt ?? Date.now();
       if (Date.now() - last > limitMs) {
-        setState((prev) => ({ ...prev, currentUserId: null, lastActivityAt: undefined }));
+        setState((prev) => {
+          const actor = prev.users.find((u) => u.uid === prev.currentUserId);
+          return {
+            ...prev,
+            currentUserId: null,
+            lastActivityAt: undefined,
+            auditLogs: actor
+              ? appendAudit(prev, actor, "sesi_habis", actor.uid, `Sesi ${actor.nama} berakhir otomatis (idle)`)
+              : prev.auditLogs,
+          };
+        });
         setSessionMessage("Sesi Anda berakhir otomatis karena tidak ada aktivitas. Silakan masuk kembali.");
       }
     };
@@ -131,9 +141,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     };
   }, [hydrated, currentUser, state.lastActivityAt]);
 
-  function addAudit(prev: BankSampahState, action: string, targetId: string, summary: string) {
-    const actor = prev.users.find((u) => u.uid === prev.currentUserId);
-    if (!actor) return prev.auditLogs;
+  function appendAudit(
+    prev: BankSampahState,
+    actor: UserAccount,
+    action: string,
+    targetId: string,
+    summary: string,
+  ) {
     return [
       {
         id: newId("log"),
@@ -147,6 +161,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       },
       ...prev.auditLogs,
     ];
+  }
+
+  function addAudit(prev: BankSampahState, action: string, targetId: string, summary: string) {
+    const actor = prev.users.find((u) => u.uid === prev.currentUserId);
+    if (!actor) return prev.auditLogs;
+    return appendAudit(prev, actor, action, targetId, summary);
   }
 
   const login: StoreContextValue["login"] = (identifier, password, mode) => {
@@ -166,13 +186,34 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
 
     setSessionMessage(null);
-    setState((prev) => ({ ...prev, currentUserId: user.uid, lastActivityAt: Date.now() }));
+    setState((prev) => ({
+      ...prev,
+      currentUserId: user.uid,
+      lastActivityAt: Date.now(),
+      auditLogs: appendAudit(
+        prev,
+        user,
+        "login",
+        user.uid,
+        `${user.nama} masuk ke sistem (${user.noRekening ?? `@${user.username}`})`,
+      ),
+    }));
     return { ok: true, message: "Login berhasil" };
   };
 
   const logout = () => {
     setSessionMessage(null);
-    setState((prev) => ({ ...prev, currentUserId: null, lastActivityAt: undefined }));
+    setState((prev) => {
+      const actor = prev.users.find((u) => u.uid === prev.currentUserId);
+      return {
+        ...prev,
+        currentUserId: null,
+        lastActivityAt: undefined,
+        auditLogs: actor
+          ? appendAudit(prev, actor, "logout", actor.uid, `${actor.nama} keluar dari sistem`)
+          : prev.auditLogs,
+      };
+    });
   };
 
   const changePassword: StoreContextValue["changePassword"] = (newPassword) => {

@@ -94,6 +94,7 @@ export default function BendaharaPage() {
   const [adjNasabahId, setAdjNasabahId] = useState("");
   const [adjAmount, setAdjAmount] = useState("");
   const [adjReason, setAdjReason] = useState("");
+  const [auditDateFilter, setAuditDateFilter] = useState("");
 
   // Recap print state
   const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
@@ -242,6 +243,11 @@ export default function BendaharaPage() {
       .join("\n");
     return buildWhatsAppUrl(msg);
   }, [recapByCategory, recapDeposits.length, recapPeriodLabel, recapTotalGram, recapTotalKotor, recapTotalNasabah, recapTotalPengelola, recapVerifyCode]);
+
+  const filteredAuditLogs = useMemo(() => {
+    if (!auditDateFilter) return state.auditLogs;
+    return state.auditLogs.filter((log) => toISODate(new Date(log.timestamp)) === auditDateFilter);
+  }, [state.auditLogs, auditDateFilter]);
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
@@ -1267,21 +1273,58 @@ export default function BendaharaPage() {
           </section>
 
           <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Audit Logs ({state.auditLogs.length})</h2>
+            <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Audit Logs ({filteredAuditLogs.length})</h2>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
+                  <Lock className="w-3 h-3" aria-hidden={true} />
+                  Otomatis · Tidak dapat dihapus
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <label htmlFor="audit-date" className="text-xs font-semibold text-[#4b5563] whitespace-nowrap">Tanggal</label>
+                <input
+                  id="audit-date"
+                  type="date"
+                  value={auditDateFilter}
+                  onChange={(e) => setAuditDateFilter(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
+                />
+                {auditDateFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setAuditDateFilter("")}
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[36px]"
+                  >
+                    Semua
+                  </button>
+                )}
+              </div>
             </div>
-            <ul className="divide-y divide-[#e1e5e3] text-xs">
-              {state.auditLogs.map((log) => (
-                <li key={log.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                  <div>
-                    <span className="font-mono font-semibold text-[#0f766e]">{log.action}</span>
-                    <span className="text-[#4b5563] ml-1">({log.actorRole})</span>
-                    <div className="text-[#0a0a0a] mt-0.5">{log.summary}</div>
-                  </div>
-                  <span className="text-[#4b5563] tab-nums shrink-0">{formatDateTimeID(log.timestamp)}</span>
-                </li>
-              ))}
-            </ul>
+            {filteredAuditLogs.length === 0 ? (
+              <p className="p-5 text-xs text-[#4b5563] text-center">Tidak ada catatan log pada tanggal ini.</p>
+            ) : (
+              <ul className="divide-y divide-[#e1e5e3] text-xs">
+                {filteredAuditLogs.map((log) => {
+                  const actor = state.users.find((u) => u.uid === log.actorUid);
+                  return (
+                    <li key={log.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+                      <div>
+                        <span className="font-mono font-semibold text-[#0f766e]">{log.action}</span>
+                        <span className="text-[#4b5563] ml-1.5">
+                          {actor ? `${actor.nama} (${log.actorRole})` : `(${log.actorRole})`}
+                        </span>
+                        <div className="text-[#0a0a0a] mt-0.5">{log.summary}</div>
+                      </div>
+                      <div className="text-[#4b5563] tab-nums shrink-0 sm:text-right">
+                        <div className="font-semibold text-[#1a3d4a]">{formatDateID(log.timestamp)}</div>
+                        <div>{formatDateTimeID(log.timestamp).split(", ")[1] ?? ""}</div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </section>
         </div>
       )}
