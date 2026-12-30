@@ -95,6 +95,7 @@ export default function BendaharaPage() {
   const [adjAmount, setAdjAmount] = useState("");
   const [adjReason, setAdjReason] = useState("");
   const [auditDateFilter, setAuditDateFilter] = useState("");
+  const [auditQuery, setAuditQuery] = useState("");
 
   // Recap print state
   const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
@@ -245,9 +246,17 @@ export default function BendaharaPage() {
   }, [recapByCategory, recapDeposits.length, recapPeriodLabel, recapTotalGram, recapTotalKotor, recapTotalNasabah, recapTotalPengelola, recapVerifyCode]);
 
   const filteredAuditLogs = useMemo(() => {
-    if (!auditDateFilter) return state.auditLogs;
-    return state.auditLogs.filter((log) => toISODate(new Date(log.timestamp)) === auditDateFilter);
-  }, [state.auditLogs, auditDateFilter]);
+    const q = auditQuery.trim().toLowerCase();
+    return state.auditLogs.filter((log) => {
+      if (auditDateFilter && toISODate(new Date(log.timestamp)) !== auditDateFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const actorName = state.users.find((u) => u.uid === log.actorUid)?.nama ?? "";
+      const haystack = `${log.action} ${log.summary} ${actorName} ${log.actorRole} ${log.targetId} ${formatDateTimeID(log.timestamp)}`.toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [state.auditLogs, state.users, auditDateFilter, auditQuery]);
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
@@ -1281,28 +1290,39 @@ export default function BendaharaPage() {
                   Otomatis · Tidak dapat dihapus
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <label htmlFor="audit-date" className="text-xs font-semibold text-[#4b5563] whitespace-nowrap">Tanggal</label>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  aria-label="Cari audit logs"
+                  value={auditQuery}
+                  onChange={(e) => setAuditQuery(e.target.value)}
+                  placeholder="Cari aksi, nama, ringkasan..."
+                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px] w-full sm:w-52"
+                />
                 <input
                   id="audit-date"
                   type="date"
+                  aria-label="Filter tanggal log"
                   value={auditDateFilter}
                   onChange={(e) => setAuditDateFilter(e.target.value)}
                   className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
                 />
-                {auditDateFilter && (
+                {(auditDateFilter || auditQuery) && (
                   <button
                     type="button"
-                    onClick={() => setAuditDateFilter("")}
+                    onClick={() => {
+                      setAuditDateFilter("");
+                      setAuditQuery("");
+                    }}
                     className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[36px]"
                   >
-                    Semua
+                    Reset
                   </button>
                 )}
               </div>
             </div>
             {filteredAuditLogs.length === 0 ? (
-              <p className="p-5 text-xs text-[#4b5563] text-center">Tidak ada catatan log pada tanggal ini.</p>
+              <p className="p-5 text-xs text-[#4b5563] text-center">Tidak ada catatan log yang cocok.</p>
             ) : (
               <ul className="divide-y divide-[#e1e5e3] text-xs">
                 {filteredAuditLogs.map((log) => {
