@@ -240,3 +240,10 @@ export function formatReportPeriodLabel(mode: ReportPeriodMode, monthKey: string
   const opt = getMonthWeekOptions(monthKey).find((o) => o.fridayISO === fridayISO);
   return opt ? `Minggu ${opt.weekNumber} (update per tanggal ${formatDateID(`${fridayISO}T09:00:00+07:00`)})` : `Pekan ${fridayISO}`;
 }
+
+export function buildWhatsAppUrl(message: string, noHp?: string): string {
+  const digits = (noHp ?? "").replace(/\D/g, "");
+  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  const encoded = encodeURIComponent(message);
+  return normalized ? `https://wa.me/${normalized}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+}

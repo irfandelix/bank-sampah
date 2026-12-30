@@ -10,6 +10,7 @@ export interface UserAccount {
   tipeNasabah?: NasabahType;
   noRekening?: string;
   username?: string;
+  noHp?: string;
   passwordDemo: string; // Khusus prototype mock; di produksi wajib Firebase Auth + hash
   saldo: number; // Integer Rupiah (bagian 80% nasabah)
   statusAkun: AccountStatus;

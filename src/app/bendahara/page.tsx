@@ -9,6 +9,7 @@ import {
   ClipboardList,
   LayoutDashboard,
   Lock,
+  MessageCircle,
   Plus,
   Printer,
   Users,
@@ -20,6 +21,7 @@ import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBa
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildMonthlyCarryForward,
+  buildWhatsAppUrl,
   formatDateID,
   formatDateTimeID,
   formatKg,
@@ -69,7 +71,8 @@ export default function BendaharaPage() {
   const [accRole, setAccRole] = useState<Role>("nasabah");
   const [accType, setAccType] = useState<NasabahType>("perorangan");
   const [accUsername, setAccUsername] = useState("");
-  const [createdCredential, setCreatedCredential] = useState<{ id: string; password: string } | null>(null);
+  const [accPhone, setAccPhone] = useState("");
+  const [createdCredential, setCreatedCredential] = useState<{ id: string; password: string; nama: string; noHp?: string } | null>(null);
   const [statusModalUid, setStatusModalUid] = useState<string | null>(null);
   const [nextStatus, setNextStatus] = useState<AccountStatus>("nonaktif");
   const [statusReason, setStatusReason] = useState("");
@@ -218,6 +221,27 @@ export default function BendaharaPage() {
     () => verificationCode(`REKAP-${recapMode}-${recapMonth}-${activeRecapFriday}-${recapTotalGram}-${recapTotalKotor}`),
     [recapMode, recapMonth, activeRecapFriday, recapTotalGram, recapTotalKotor],
   );
+  const recapWaUrl = useMemo(() => {
+    const topCategories = recapByCategory
+      .slice(0, 15)
+      .map((c) => `- ${c.nama}: ${formatKg(c.beratGram)}`)
+      .join("\n");
+    const msg = [
+      `*${APP_CONFIG.unitName}*`,
+      `Rekap Pengumpulan Sampah`,
+      `Periode: ${recapPeriodLabel}`,
+      ``,
+      `Total Terkumpul: *${formatKg(recapTotalGram)}* (${recapDeposits.length} setoran)`,
+      `Nilai Kotor (100%): ${formatRupiah(recapTotalKotor)}`,
+      `Hak Nasabah (80%): ${formatRupiah(recapTotalNasabah)}`,
+      `Dana Pengelolaan (20%): ${formatRupiah(recapTotalPengelola)}`,
+      topCategories ? `\n*Rincian per Kategori:*\n${topCategories}` : "",
+      `\nKode Verifikasi: ${recapVerifyCode}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+    return buildWhatsAppUrl(msg);
+  }, [recapByCategory, recapDeposits.length, recapPeriodLabel, recapTotalGram, recapTotalKotor, recapTotalNasabah, recapTotalPengelola, recapVerifyCode]);
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
@@ -380,6 +404,18 @@ export default function BendaharaPage() {
                         >
                           Tolak
                         </button>
+                        <a
+                          href={buildWhatsAppUrl(
+                            `Halo ${n?.nama ?? "Nasabah"}, pengajuan tarik tunai penuh ${formatRupiah(n?.saldo ?? w.nominal)} (${APP_CONFIG.unitName}) sedang kami proses. Setelah disetujui, saldo Anda menjadi Rp 0.`,
+                            n?.noHp,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 text-emerald-800 hover:bg-emerald-50 font-semibold min-h-[40px]"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
+                          WA
+                        </a>
                       </div>
                     </li>
                   );
@@ -605,15 +641,17 @@ export default function BendaharaPage() {
                   role: accRole,
                   tipeNasabah: accType,
                   username: accUsername,
+                  noHp: accPhone,
                 });
                 setFeedback(res);
                 if (res.ok && res.accountNumber && res.tempPassword) {
-                  setCreatedCredential({ id: res.accountNumber, password: res.tempPassword });
+                  setCreatedCredential({ id: res.accountNumber, password: res.tempPassword, nama: accName.trim(), noHp: accPhone.trim() || undefined });
                   setAccName("");
                   setAccUsername("");
+                  setAccPhone("");
                 }
               }}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end"
             >
               <div className="space-y-1">
                 <label htmlFor="acc-name" className="block text-xs font-semibold">Nama Lengkap / Unit</label>
@@ -667,6 +705,17 @@ export default function BendaharaPage() {
                   />
                 </div>
               )}
+              <div className="space-y-1">
+                <label htmlFor="acc-phone" className="block text-xs font-semibold">No. HP / WA (Opsional)</label>
+                <input
+                  id="acc-phone"
+                  type="tel"
+                  value={accPhone}
+                  onChange={(e) => setAccPhone(e.target.value)}
+                  placeholder="0812xxxxxxxx"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                />
+              </div>
               <button
                 type="submit"
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
@@ -677,12 +726,26 @@ export default function BendaharaPage() {
             </form>
 
             {createdCredential && (
-              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-                <p className="font-bold">Kredensial Sementara (tampil sekali):</p>
-                <p className="tab-nums">
-                  ID Login: <strong>{createdCredential.id}</strong> | Password Awal: <strong>{createdCredential.password}</strong>
-                </p>
-                <p>Wajib diganti saat login pertama.</p>
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-1">
+                  <p className="font-bold">Kredensial Sementara ({createdCredential.nama}):</p>
+                  <p className="tab-nums">
+                    ID Login: <strong>{createdCredential.id}</strong> | Password Awal: <strong>{createdCredential.password}</strong>
+                  </p>
+                  <p>Wajib diganti saat login pertama.</p>
+                </div>
+                <a
+                  href={buildWhatsAppUrl(
+                    `Halo ${createdCredential.nama}, akun ${APP_CONFIG.unitName} Anda sudah dibuat.\nID Login: ${createdCredential.id}\nPassword Awal: ${createdCredential.password}\n\nMohon segera login dan ganti password pada saat masuk pertama kali.`,
+                    createdCredential.noHp,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[40px] shrink-0"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden={true} />
+                  Kirim ke WA
+                </a>
               </div>
             )}
           </section>
@@ -936,14 +999,25 @@ export default function BendaharaPage() {
               <h1 className="text-lg font-bold text-[#1a3d4a]">Rekap Lengkap &amp; Cetak PDF</h1>
               <p className="text-xs text-[#4b5563]">Total kg terkumpul per kategori, per nasabah, dan penjualan pengepul.</p>
             </div>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
-            >
-              <Printer className="w-4 h-4" aria-hidden={true} />
-              Cetak / Simpan Rekap PDF
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={recapWaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-emerald-700 text-emerald-800 hover:bg-emerald-50 text-sm font-semibold min-h-[44px]"
+              >
+                <MessageCircle className="w-4 h-4" aria-hidden={true} />
+                Kirim ke WhatsApp
+              </a>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
+              >
+                <Printer className="w-4 h-4" aria-hidden={true} />
+                Cetak / Simpan Rekap PDF
+              </button>
+            </div>
           </div>
 
           {/* Filter Periode */}

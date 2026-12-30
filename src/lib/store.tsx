@@ -40,6 +40,7 @@ interface StoreContextValue {
     role: Role;
     tipeNasabah?: NasabahType;
     username?: string;
+    noHp?: string;
   }) => ActionResult;
   updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => ActionResult;
   updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => ActionResult;
@@ -147,7 +148,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Password berhasil diperbarui" };
   };
 
-  const createAccount: StoreContextValue["createAccount"] = ({ nama, role, tipeNasabah, username }) => {
+  const createAccount: StoreContextValue["createAccount"] = ({ nama, role, tipeNasabah, username, noHp }) => {
     if (!currentUser || currentUser.role !== "bendahara") {
       return { ok: false, message: "Hanya bendahara yang dapat membuat akun" };
     }
@@ -172,6 +173,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         role: "nasabah",
         tipeNasabah: tipeNasabah ?? "perorangan",
         noRekening,
+        noHp: noHp?.trim() || undefined,
         passwordDemo: tempPassword,
         saldo: 0,
         statusAkun: "aktif",
@@ -199,6 +201,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       nama: cleanName,
       role,
       username: cleanUsername,
+      noHp: noHp?.trim() || undefined,
       passwordDemo: tempPassword,
       saldo: 0,
       statusAkun: "aktif",
