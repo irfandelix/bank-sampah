@@ -291,7 +291,7 @@ export default function BendaharaPage() {
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <div className="lg:col-span-2 hero-civic rounded-xl p-5 flex flex-col justify-between gap-3">
               <div>
-                <p className="text-xs opacity-90">Total Titipan Tabungan Nasabah (80% · Hak Warga)</p>
+                <p className="text-xs opacity-90">Total Titipan Tabungan Nasabah</p>
                 <div className="text-3xl font-bold tab-nums tracking-tight mt-1">{formatRupiah(totalNasabahSaldo)}</div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
@@ -333,8 +333,8 @@ export default function BendaharaPage() {
                     <th className="py-2.5 px-3 font-semibold">Nasabah</th>
                     <th className="py-2.5 px-3 font-semibold">Item</th>
                     <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Nasabah 80%</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan 20%</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Tabungan Nasabah</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e5e3]">
@@ -596,8 +596,8 @@ export default function BendaharaPage() {
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2 px-3 font-semibold">Periode</th>
-                    <th className="py-2 px-3 font-semibold text-right">Harga Kotor / kg</th>
-                    <th className="py-2 px-3 font-semibold text-right">Estimasi Nasabah (80%)</th>
+                    <th className="py-2 px-3 font-semibold text-right">Harga Acuan / kg</th>
+                    <th className="py-2 px-3 font-semibold text-right">Terima Bersih / kg</th>
                     <th className="py-2 px-3 font-semibold">Sumber</th>
                   </tr>
                 </thead>
@@ -1087,11 +1087,11 @@ export default function BendaharaPage() {
               <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalKotor)}</div>
             </div>
             <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Hak Nasabah (80%)</div>
+              <div className="text-xs text-[#4b5563]">Tabungan Nasabah</div>
               <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(recapTotalNasabah)}</div>
             </div>
             <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Dana Pengelolaan (20%)</div>
+              <div className="text-xs text-[#4b5563]">Dana Pengelolaan</div>
               <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalPengelola)}</div>
             </div>
           </section>
@@ -1159,7 +1159,7 @@ export default function BendaharaPage() {
                       <th className="py-2.5 px-3 font-semibold text-right">Setor</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Total Berat</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Masuk 80%</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Tabungan Masuk</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Saldo Kini</th>
                     </tr>
                   </thead>

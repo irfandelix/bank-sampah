@@ -67,7 +67,7 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-[#1a3d4a]">Grafik Setoran &amp; Pertumbuhan Bulanan</h2>
-          <p className="text-xs text-[#4b5563]">Pantau jumlah kg terjual dan tabungan bersih (80%) tiap bulan.</p>
+          <p className="text-xs text-[#4b5563]">Pantau jumlah kg terjual dan tabungan bersih tiap bulan.</p>
         </div>
         <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]" role="tablist" aria-label="Pilih metrik grafik">
           <button
@@ -90,7 +90,7 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
               metric === "rupiah" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"
             }`}
           >
-            Nilai 80%
+            Tabungan (Rp)
           </button>
         </div>
       </div>

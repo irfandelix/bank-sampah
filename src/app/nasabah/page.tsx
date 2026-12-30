@@ -135,7 +135,7 @@ export default function NasabahPage() {
     setTimeout(() => window.print(), 100);
   }
 
-  const totalKotorMine = myDeposits.reduce((sum, d) => sum + d.totalKotor, 0);
+  const totalBeratMineGram = myDeposits.reduce((sum, d) => sum + d.items.reduce((a, i) => a + i.beratGram, 0), 0);
   const total80Mine = myDeposits.reduce((sum, d) => sum + d.bagianNasabah, 0);
 
   return (
@@ -190,7 +190,7 @@ export default function NasabahPage() {
           <section className="hero-civic rounded-xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <p className="text-xs opacity-90">Saldo Tabungan Aktif (Bagian 80%)</p>
+                <p className="text-xs opacity-90">Saldo Tabungan Aktif</p>
                 <h1 className="text-3xl sm:text-4xl font-bold tracking-tight tab-nums mt-1">
                   {formatRupiah(currentUser.saldo)}
                 </h1>
@@ -225,11 +225,11 @@ export default function NasabahPage() {
 
           <section className="grid grid-cols-2 gap-3">
             <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Total Nilai Kotor</div>
-              <div className="text-lg font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(totalKotorMine)}</div>
+              <div className="text-xs text-[#4b5563]">Total Berat Setoran</div>
+              <div className="text-lg font-bold tab-nums text-[#1a3d4a] mt-1">{formatKg(totalBeratMineGram)}</div>
             </div>
             <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Total Masuk 80%</div>
+              <div className="text-xs text-[#4b5563]">Total Tabungan Masuk</div>
               <div className="text-lg font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(total80Mine)}</div>
             </div>
           </section>
@@ -255,12 +255,12 @@ export default function NasabahPage() {
                         {tx.items.map((i) => `${i.namaSaatTransaksi} (${formatKg(i.beratGram)})`).join(", ")}
                       </div>
                       <div className="text-xs text-[#4b5563] tab-nums mt-0.5">
-                        {formatDateID(tx.tanggal)} · Kotor {formatRupiah(tx.totalKotor)} · Dana Pengelolaan {tx.pengelolaSharePercent}% ({formatRupiah(tx.bagianPengelola)})
+                        {formatDateID(tx.tanggal)} · Nilai kotor {formatRupiah(tx.totalKotor)}
                       </div>
                     </div>
                     <div className="text-right shrink-0">
                       <div className="text-sm font-bold text-[#0f766e] tab-nums">+{formatRupiah(tx.bagianNasabah)}</div>
-                      <div className="text-xs text-[#4b5563]">{tx.nasabahSharePercent}%</div>
+                      <div className="text-xs text-[#4b5563]">Masuk tabungan</div>
                     </div>
                   </li>
                 ))}
@@ -427,7 +427,7 @@ export default function NasabahPage() {
                   <span>{formatRupiah(periodTotalPengelola)}</span>
                 </div>
                 <div className="flex justify-between text-sm font-bold pt-1 text-[#0f766e]">
-                  <span>Masuk Tabungan (80%)</span>
+                  <span>Total Masuk Tabungan</span>
                   <span>+{formatRupiah(periodTotalNasabah)}</span>
                 </div>
               </div>
@@ -475,8 +475,8 @@ export default function NasabahPage() {
                         <th className="py-2.5 px-3 font-semibold">Tanggal</th>
                         <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
                         <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan (20%)</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Nasabah (80%)</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Masuk Tabungan</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#e1e5e3]">
@@ -622,8 +622,8 @@ export default function NasabahPage() {
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2.5 px-3 font-semibold">Periode ({selectedCategory?.nama})</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Harga Kotor / kg</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Estimasi Nasabah (80%)</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Harga Acuan / kg</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Terima Bersih / kg</th>
                     <th className="py-2.5 px-3 font-semibold">Status Acuan</th>
                   </tr>
                 </thead>
@@ -661,7 +661,7 @@ export default function NasabahPage() {
             <div className="px-4 py-3 border-b border-[#e1e5e3] space-y-0.5">
               <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar 15 Kategori Saat Ini</h2>
               <p className="text-xs text-[#4b5563]">
-                Harga kotor merupakan nilai jual dasar. Angka 80% adalah estimasi masuk tabungan per kg sebelum pembulatan total akhir transaksi.
+                Kolom Terima Bersih adalah estimasi per kg yang masuk ke tabungan nasabah (setelah bagi hasil pengelolaan 80/20).
               </p>
             </div>
             <div className="overflow-x-auto">
@@ -669,8 +669,8 @@ export default function NasabahPage() {
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2.5 px-4 font-semibold">Jenis Sampah</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Harga Kotor (100%)</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Estimasi Nasabah (80%)</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Harga Acuan</th>
+                    <th className="py-2.5 px-4 font-semibold text-right">Terima Bersih</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e5e3]">

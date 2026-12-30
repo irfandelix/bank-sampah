@@ -268,11 +268,11 @@ export default function PetugasPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/15">
               <div>
-                <div className="text-xs text-[#b7ebd9]">Masuk Tabungan Nasabah (80%)</div>
+                <div className="text-xs text-[#b7ebd9]">Masuk Tabungan Nasabah</div>
                 <div className="text-2xl font-bold tab-nums">{formatRupiah(preview.bagianNasabah)}</div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-[#b7ebd9]">Dana Pengelolaan (20%)</div>
+                <div className="text-xs text-[#b7ebd9]">Dana Pengelolaan</div>
                 <div className="text-xl font-bold tab-nums">{formatRupiah(preview.bagianPengelola)}</div>
               </div>
             </div>
@@ -313,7 +313,7 @@ export default function PetugasPage() {
                         <div className="text-[#4b5563] tab-nums">{formatDateTimeID(tx.tanggal)}</div>
                       </div>
                       <div className="sm:text-right shrink-0 space-y-0.5">
-                        <div className="text-sm font-bold text-[#0f766e] tab-nums">80%: {formatRupiah(tx.bagianNasabah)}</div>
+                        <div className="text-sm font-bold text-[#0f766e] tab-nums">+{formatRupiah(tx.bagianNasabah)}</div>
                         <div className="text-[#4b5563] tab-nums">Kotor: {formatRupiah(tx.totalKotor)}</div>
                       </div>
                     </li>
