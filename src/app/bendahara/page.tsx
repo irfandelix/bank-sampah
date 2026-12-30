@@ -37,6 +37,26 @@ import {
 import { useStore } from "@/lib/store";
 import type { AccountStatus, CashEntry, NasabahType, Role } from "@/lib/types";
 
+const AUDIT_PAGE_SIZE = 15;
+
+const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = {
+  login: { label: "Masuk Sistem", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  logout: { label: "Keluar Sistem", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  sesi_habis: { label: "Sesi Berakhir", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  ganti_password: { label: "Ganti Password", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  create_user: { label: "Akun Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  update_harga: { label: "Update Harga", className: "bg-teal-50 text-teal-800 border-teal-200" },
+  create_setor: { label: "Input Setoran", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  ajukan_tarik_tunai: { label: "Ajukan Tarik Tunai", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  setujui_tarik_tunai: { label: "Setujui Tarik Tunai", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  tolak_tarik_tunai: { label: "Tolak Tarik Tunai", className: "bg-rose-50 text-rose-800 border-rose-200" },
+  tarik_tunai_langsung: { label: "Tarik Tunai Langsung", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  jurnal_koreksi: { label: "Jurnal Koreksi", className: "bg-rose-50 text-rose-800 border-rose-200" },
+  catat_kas: { label: "Catat Kas", className: "bg-teal-50 text-teal-800 border-teal-200" },
+  jual_pengepul: { label: "Jual ke Pengepul", className: "bg-teal-50 text-teal-800 border-teal-200" },
+};
+
 export default function BendaharaPage() {
   const {
     state,
@@ -96,6 +116,7 @@ export default function BendaharaPage() {
   const [adjReason, setAdjReason] = useState("");
   const [auditDateFilter, setAuditDateFilter] = useState("");
   const [auditQuery, setAuditQuery] = useState("");
+  const [auditPage, setAuditPage] = useState(1);
 
   // Recap print state
   const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
@@ -253,10 +274,18 @@ export default function BendaharaPage() {
       }
       if (!q) return true;
       const actorName = state.users.find((u) => u.uid === log.actorUid)?.nama ?? "";
-      const haystack = `${log.action} ${log.summary} ${actorName} ${log.actorRole} ${log.targetId} ${formatDateTimeID(log.timestamp)}`.toLowerCase();
+      const actionLabel = AUDIT_ACTION_META[log.action]?.label ?? log.action;
+      const haystack = `${log.action} ${actionLabel} ${log.summary} ${actorName} ${log.actorRole} ${log.targetId} ${formatDateTimeID(log.timestamp)}`.toLowerCase();
       return haystack.includes(q);
     });
   }, [state.auditLogs, state.users, auditDateFilter, auditQuery]);
+
+  const auditTotalPages = Math.max(1, Math.ceil(filteredAuditLogs.length / AUDIT_PAGE_SIZE));
+  const safeAuditPage = Math.min(auditPage, auditTotalPages);
+  const paginatedAuditLogs = filteredAuditLogs.slice(
+    (safeAuditPage - 1) * AUDIT_PAGE_SIZE,
+    safeAuditPage * AUDIT_PAGE_SIZE,
+  );
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
@@ -1295,7 +1324,10 @@ export default function BendaharaPage() {
                   type="search"
                   aria-label="Cari audit logs"
                   value={auditQuery}
-                  onChange={(e) => setAuditQuery(e.target.value)}
+                  onChange={(e) => {
+                    setAuditQuery(e.target.value);
+                    setAuditPage(1);
+                  }}
                   placeholder="Cari aksi, nama, ringkasan..."
                   className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px] w-full sm:w-52"
                 />
@@ -1304,7 +1336,10 @@ export default function BendaharaPage() {
                   type="date"
                   aria-label="Filter tanggal log"
                   value={auditDateFilter}
-                  onChange={(e) => setAuditDateFilter(e.target.value)}
+                  onChange={(e) => {
+                    setAuditDateFilter(e.target.value);
+                    setAuditPage(1);
+                  }}
                   className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
                 />
                 {(auditDateFilter || auditQuery) && (
@@ -1313,6 +1348,7 @@ export default function BendaharaPage() {
                     onClick={() => {
                       setAuditDateFilter("");
                       setAuditQuery("");
+                      setAuditPage(1);
                     }}
                     className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[36px]"
                   >
@@ -1322,28 +1358,68 @@ export default function BendaharaPage() {
               </div>
             </div>
             {filteredAuditLogs.length === 0 ? (
-              <p className="p-5 text-xs text-[#4b5563] text-center">Tidak ada catatan log yang cocok.</p>
+              <p className="p-6 text-sm text-[#4b5563] text-center">Tidak ada catatan log yang cocok.</p>
             ) : (
-              <ul className="divide-y divide-[#e1e5e3] text-xs">
-                {filteredAuditLogs.map((log) => {
-                  const actor = state.users.find((u) => u.uid === log.actorUid);
-                  return (
-                    <li key={log.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-                      <div>
-                        <span className="font-mono font-semibold text-[#0f766e]">{log.action}</span>
-                        <span className="text-[#4b5563] ml-1.5">
-                          {actor ? `${actor.nama} (${log.actorRole})` : `(${log.actorRole})`}
-                        </span>
-                        <div className="text-[#0a0a0a] mt-0.5">{log.summary}</div>
-                      </div>
-                      <div className="text-[#4b5563] tab-nums shrink-0 sm:text-right">
-                        <div className="font-semibold text-[#1a3d4a]">{formatDateID(log.timestamp)}</div>
-                        <div>{formatDateTimeID(log.timestamp).split(", ")[1] ?? ""}</div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <>
+                <ul className="divide-y divide-[#e1e5e3]">
+                  {paginatedAuditLogs.map((log) => {
+                    const actor = state.users.find((u) => u.uid === log.actorUid);
+                    const meta = AUDIT_ACTION_META[log.action] ?? {
+                      label: log.action.replaceAll("_", " "),
+                      className: "bg-slate-100 text-slate-700 border-slate-200",
+                    };
+                    return (
+                      <li key={log.id} className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2 hover:bg-[#f7f9f8] transition-colors">
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded border font-semibold ${meta.className}`}>
+                              {meta.label}
+                            </span>
+                            <span className="font-medium text-[#3a3a3c]">
+                              {actor ? actor.nama : "Sistem"}
+                            </span>
+                            <span className="text-[#4b5563] capitalize">({log.actorRole})</span>
+                          </div>
+                          <p className="text-sm text-[#0a0a0a] leading-snug">{log.summary}</p>
+                        </div>
+                        <div className="text-xs text-[#4b5563] tab-nums shrink-0 sm:text-right">
+                          <div className="font-semibold text-[#1a3d4a]">{formatDateID(log.timestamp)}</div>
+                          <div>{formatDateTimeID(log.timestamp).split(", ")[1] ?? ""}</div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {filteredAuditLogs.length > AUDIT_PAGE_SIZE && (
+                  <div className="px-4 py-3 border-t border-[#e1e5e3] bg-[#f7f9f8] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[#4b5563] tab-nums">
+                      Menampilkan {(safeAuditPage - 1) * AUDIT_PAGE_SIZE + 1} sampai{" "}
+                      {Math.min(safeAuditPage * AUDIT_PAGE_SIZE, filteredAuditLogs.length)} dari {filteredAuditLogs.length} log
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={safeAuditPage <= 1}
+                        onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
+                        className="px-3 py-1.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                      >
+                        Sebelumnya
+                      </button>
+                      <span className="font-semibold text-[#1a3d4a] tab-nums">
+                        {safeAuditPage} / {auditTotalPages}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={safeAuditPage >= auditTotalPages}
+                        onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
+                        className="px-3 py-1.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                      >
+                        Berikutnya
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </section>
         </div>
