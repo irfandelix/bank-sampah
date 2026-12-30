@@ -195,7 +195,6 @@ export default function NasabahPage() {
                   {formatRupiah(currentUser.saldo)}
                 </h1>
               </div>
-              <AccountStatusBadge status={currentUser.statusAkun} />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
               <span className="tab-nums">No. Rek (sementara): <strong>{currentUser.noRekening}</strong></span>
