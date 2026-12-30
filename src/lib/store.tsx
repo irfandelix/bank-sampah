@@ -32,6 +32,8 @@ interface StoreContextValue {
   state: BankSampahState;
   hydrated: boolean;
   currentUser: UserAccount | null;
+  sessionMessage: string | null;
+  clearSessionMessage: () => void;
   login: (identifier: string, password: string, mode: "nasabah" | "pengurus") => ActionResult;
   logout: () => void;
   changePassword: (newPassword: string) => ActionResult;
@@ -60,6 +62,12 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<BankSampahState>(INITIAL_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [sessionMessage, setSessionMessage] = useState<string | null>(null);
+
+  const clearSessionMessage = () => setSessionMessage(null);
+
+  const getIdleLimitMs = (role: Role) =>
+    (role === "nasabah" ? APP_CONFIG.session.nasabahIdleMinutes : APP_CONFIG.session.staffIdleMinutes) * 60 * 1000;
 
   useEffect(() => {
     try {
@@ -90,6 +98,38 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     () => state.users.find((u) => u.uid === state.currentUserId) ?? null,
     [state.users, state.currentUserId],
   );
+
+  // Auto-logout jika sesi melebihi batas waktu idle (pengurus lebih pendek untuk keamanan).
+  useEffect(() => {
+    if (!hydrated || !currentUser) return;
+    const limitMs = getIdleLimitMs(currentUser.role);
+    let lastTouch = 0;
+
+    const checkExpiry = () => {
+      const last = state.lastActivityAt ?? Date.now();
+      if (Date.now() - last > limitMs) {
+        setState((prev) => ({ ...prev, currentUserId: null, lastActivityAt: undefined }));
+        setSessionMessage("Sesi Anda berakhir otomatis karena tidak ada aktivitas. Silakan masuk kembali.");
+      }
+    };
+
+    const touch = () => {
+      const now = Date.now();
+      if (now - lastTouch < 30000) return;
+      lastTouch = now;
+      setState((prev) => (prev.currentUserId ? { ...prev, lastActivityAt: now } : prev));
+    };
+
+    checkExpiry();
+    const timer = window.setInterval(checkExpiry, 15000);
+    const events: (keyof WindowEventMap)[] = ["click", "keydown", "touchstart"];
+    events.forEach((ev) => window.addEventListener(ev, touch, { passive: true }));
+
+    return () => {
+      window.clearInterval(timer);
+      events.forEach((ev) => window.removeEventListener(ev, touch));
+    };
+  }, [hydrated, currentUser, state.lastActivityAt]);
 
   function addAudit(prev: BankSampahState, action: string, targetId: string, summary: string) {
     const actor = prev.users.find((u) => u.uid === prev.currentUserId);
@@ -125,11 +165,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return { ok: false, message: unifiedError };
     }
 
-    setState((prev) => ({ ...prev, currentUserId: user.uid }));
+    setSessionMessage(null);
+    setState((prev) => ({ ...prev, currentUserId: user.uid, lastActivityAt: Date.now() }));
     return { ok: true, message: "Login berhasil" };
   };
 
-  const logout = () => setState((prev) => ({ ...prev, currentUserId: null }));
+  const logout = () => {
+    setSessionMessage(null);
+    setState((prev) => ({ ...prev, currentUserId: null, lastActivityAt: undefined }));
+  };
 
   const changePassword: StoreContextValue["changePassword"] = (newPassword) => {
     if (!currentUser) return { ok: false, message: "Sesi tidak ditemukan" };
@@ -606,6 +650,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     state,
     hydrated,
     currentUser,
+    sessionMessage,
+    clearSessionMessage,
     login,
     logout,
     changePassword,

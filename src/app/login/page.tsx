@@ -7,7 +7,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
 export default function LoginPage() {
-  const { login, state } = useStore();
+  const { login, state, sessionMessage, clearSessionMessage } = useStore();
   const router = useRouter();
   const [mode, setMode] = useState<"nasabah" | "pengurus">("nasabah");
   const [identifier, setIdentifier] = useState("");
@@ -17,6 +17,7 @@ export default function LoginPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    clearSessionMessage();
     const res = login(identifier, password, mode);
     if (!res.ok) {
       setError(res.message);
@@ -126,10 +127,17 @@ export default function LoginPage() {
               />
             </div>
 
-            {error && (
-              <div role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            {(error || sessionMessage) && (
+              <div
+                role="alert"
+                className={`flex items-start gap-2 p-3 rounded-lg border text-xs ${
+                  error
+                    ? "bg-rose-50 border-rose-200 text-rose-800"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden={true} />
-                <span>{error}</span>
+                <span>{error || sessionMessage}</span>
               </div>
             )}
 
@@ -143,7 +151,7 @@ export default function LoginPage() {
           </form>
 
           <p className="text-xs text-[#4b5563] leading-relaxed border-t border-[#e1e5e3] pt-3">
-            Tidak ada pendaftaran mandiri. Akun nasabah, petugas, dan bendahara dibuatkan langsung oleh admin/bendahara unit.
+            Tidak ada pendaftaran mandiri. Akun dibuatkan langsung oleh admin/bendahara. Sesi otomatis berakhir setelah {APP_CONFIG.session.staffIdleMinutes} menit tidak aktif (pengurus) atau {APP_CONFIG.session.nasabahIdleMinutes} menit (nasabah).
           </p>
         </section>
 

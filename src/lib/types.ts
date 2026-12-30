@@ -123,6 +123,7 @@ export interface AuditLogEntry {
 
 export interface BankSampahState {
   currentUserId: string | null;
+  lastActivityAt?: number;
   users: UserAccount[];
   categories: WasteCategory[];
   priceHistory: PriceHistoryEntry[];
