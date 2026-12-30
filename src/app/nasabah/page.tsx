@@ -152,12 +152,14 @@ export default function NasabahPage() {
           <div>
             <h1 className="text-lg font-bold text-black">{APP_CONFIG.unitName}</h1>
             <p className="text-xs text-slate-700">{APP_CONFIG.institutionName}</p>
-            <p className="text-xs text-slate-700 mt-1">Rekening Koran Tabungan Sampah</p>
+            <p className="text-xs text-slate-700 mt-1">
+              {printFormat === "struk" ? "Struk Rincian Tabungan Sampah" : "Rekening Koran Tabungan Sampah"}
+            </p>
           </div>
           <div className="text-right text-xs text-slate-700 tab-nums">
             <div>No. Rek: <strong>{currentUser.noRekening}</strong></div>
             <div>Nama: <strong>{currentUser.nama}</strong></div>
-            <div>Periode: {selectedMonth}</div>
+            <div>Periode: {periodLabel}</div>
           </div>
         </div>
       </div>
@@ -358,8 +360,8 @@ export default function NasabahPage() {
           </section>
 
           {printFormat === "struk" ? (
-            <article className="print-receipt mx-auto w-full max-w-[380px] bg-white border border-dashed border-[#94a3b8] rounded-xl p-5 space-y-3 text-xs text-[#0a0a0a]">
-              <div className="text-center border-b border-dashed border-[#94a3b8] pb-3 space-y-0.5">
+            <article className="print-receipt mx-auto w-full max-w-[420px] print:max-w-none print:mx-0 bg-white border border-dashed border-[#94a3b8] rounded-xl p-5 space-y-3 text-xs text-[#0a0a0a]">
+              <div className="no-print text-center border-b border-dashed border-[#94a3b8] pb-3 space-y-0.5">
                 <div className="text-sm font-bold text-[#1a3d4a] uppercase tracking-wide">{APP_CONFIG.unitName}</div>
                 <div className="text-[#4b5563]">{APP_CONFIG.institutionName}</div>
                 <div className="font-semibold mt-1 pt-1">STRUK RINCIAN TABUNGAN</div>
@@ -446,7 +448,7 @@ export default function NasabahPage() {
                 </div>
               )}
 
-              <div className="text-[11px] leading-relaxed text-[#4b5563] text-center space-y-1">
+              <div className="no-print text-[11px] leading-relaxed text-[#4b5563] text-center space-y-1">
                 <p>Harga tiap transaksi terkunci sesuai tanggal penimbangan. Pembulatan hanya di total akhir 80/20.</p>
                 <p className="tab-nums">Dicetak: {formatDateTimeID(new Date())}</p>
                 <p className="font-mono font-semibold text-[#0a0a0a]">Verifikasi: {printVerifyCode}</p>
