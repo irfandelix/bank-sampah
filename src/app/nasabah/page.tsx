@@ -22,8 +22,12 @@ import {
   formatDateID,
   formatDateTimeID,
   formatKg,
+  formatReportPeriodLabel,
   formatRupiah,
+  getMonthWeekOptions,
+  matchesReportPeriod,
   verificationCode,
+  type ReportPeriodMode,
 } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 
@@ -40,6 +44,9 @@ export default function NasabahPage() {
   const [tab, setTab] = useState("beranda");
   const [selectedCategoryId, setSelectedCategoryId] = useState("kardus");
   const [selectedMonth, setSelectedMonth] = useState("2026-02");
+  const [periodMode, setPeriodMode] = useState<ReportPeriodMode>("bulan");
+  const [selectedFriday, setSelectedFriday] = useState("2026-02-20");
+  const [printFormat, setPrintFormat] = useState<"struk" | "tabel">("struk");
   const [withdrawModal, setWithdrawModal] = useState(false);
   const [withdrawNote, setWithdrawNote] = useState("");
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
@@ -69,6 +76,29 @@ export default function NasabahPage() {
   );
 
   const hasPending = myWithdrawals.some((w) => w.status === "menunggu");
+  const weekOptions = useMemo(() => getMonthWeekOptions(selectedMonth), [selectedMonth]);
+  const activeFriday = weekOptions.some((w) => w.fridayISO === selectedFriday)
+    ? selectedFriday
+    : (weekOptions[0]?.fridayISO ?? "");
+
+  const periodDeposits = useMemo(
+    () => myDeposits.filter((d) => matchesReportPeriod(d.tanggal, periodMode, selectedMonth, activeFriday)),
+    [myDeposits, periodMode, selectedMonth, activeFriday],
+  );
+  const periodWithdrawals = useMemo(
+    () => myWithdrawals.filter((w) => matchesReportPeriod(w.diajukanPada, periodMode, selectedMonth, activeFriday)),
+    [myWithdrawals, periodMode, selectedMonth, activeFriday],
+  );
+  const periodAdjustments = useMemo(
+    () => myAdjustments.filter((a) => matchesReportPeriod(a.tanggal, periodMode, selectedMonth, activeFriday)),
+    [myAdjustments, periodMode, selectedMonth, activeFriday],
+  );
+  const periodLabel = formatReportPeriodLabel(periodMode, selectedMonth, activeFriday);
+  const periodTotalGram = periodDeposits.reduce((s, d) => s + d.items.reduce((a, i) => a + i.beratGram, 0), 0);
+  const periodTotalKotor = periodDeposits.reduce((s, d) => s + d.totalKotor, 0);
+  const periodTotalPengelola = periodDeposits.reduce((s, d) => s + d.bagianPengelola, 0);
+  const periodTotalNasabah = periodDeposits.reduce((s, d) => s + d.bagianNasabah, 0);
+
   const [yearNum, monthNum] = selectedMonth.split("-").map(Number);
   const carryRows = useMemo(
     () => buildMonthlyCarryForward(selectedCategoryId, state.priceHistory, yearNum, monthNum - 1),
@@ -77,8 +107,8 @@ export default function NasabahPage() {
 
   const selectedCategory = state.categories.find((c) => c.id === selectedCategoryId);
   const printVerifyCode = useMemo(
-    () => verificationCode(`${currentUser?.noRekening ?? ""}-${selectedMonth}-${myDeposits.length}-${currentUser?.saldo ?? 0}`),
-    [currentUser, selectedMonth, myDeposits.length],
+    () => verificationCode(`${currentUser?.noRekening ?? ""}-${periodMode}-${selectedMonth}-${activeFriday}-${periodDeposits.length}-${currentUser?.saldo ?? 0}`),
+    [currentUser, periodMode, selectedMonth, activeFriday, periodDeposits.length],
   );
 
   if (!hydrated || !currentUser || currentUser.role !== "nasabah") {
@@ -235,13 +265,13 @@ export default function NasabahPage() {
         </div>
       )}
 
-      {/* MUTASI & REKENING KORAN PDF */}
+      {/* MUTASI & STRUK / REKENING KORAN PDF */}
       {tab === "mutasi" && (
         <div className="space-y-4 print-sheet">
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-[#1a3d4a]">Mutasi &amp; Rekening Koran</h1>
-              <p className="text-xs text-[#4b5563]">Riwayat terkunci (tidak berubah mengikuti harga baru)</p>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Mutasi &amp; Cetak Struk PDF</h1>
+              <p className="text-xs text-[#4b5563]">Pilih periode 1 bulan atau 1 minggu untuk mencetak rincian detail.</p>
             </div>
             <button
               type="button"
@@ -249,65 +279,246 @@ export default function NasabahPage() {
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
             >
               <Printer className="w-4 h-4" aria-hidden={true} />
-              Cetak / Simpan PDF
+              Cetak / Simpan PDF ({printFormat === "struk" ? "Struk" : "Tabel"})
             </button>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Rincian Setoran (Harga Snapshot)</h2>
-              <span className="text-xs text-[#4b5563] tab-nums">Saldo Aktif: <strong>{formatRupiah(currentUser.saldo)}</strong></span>
+          {/* Filter Periode & Format Cetak */}
+          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#4b5563]">Periode</label>
+              <div className="grid grid-cols-2 p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]">
+                <button
+                  type="button"
+                  onClick={() => setPeriodMode("bulan")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${periodMode === "bulan" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  1 Bulan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPeriodMode("minggu")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${periodMode === "minggu" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  1 Minggu
+                </button>
+              </div>
             </div>
-            {myDeposits.length === 0 ? (
-              <p className="p-6 text-sm text-[#4b5563] text-center">Belum ada transaksi setoran.</p>
+            <div className="space-y-1">
+              <label htmlFor="mutasi-month" className="block text-xs font-semibold text-[#4b5563]">Bulan</label>
+              <input
+                id="mutasi-month"
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+              />
+            </div>
+            {periodMode === "minggu" ? (
+              <div className="space-y-1">
+                <label htmlFor="mutasi-week" className="block text-xs font-semibold text-[#4b5563]">Pilih Minggu (Jumat)</label>
+                <select
+                  id="mutasi-week"
+                  value={activeFriday}
+                  onChange={(e) => setSelectedFriday(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+                >
+                  {weekOptions.map((w) => (
+                    <option key={w.fridayISO} value={w.fridayISO}>{w.label}</option>
+                  ))}
+                </select>
+              </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse min-w-[600px]">
-                  <thead>
-                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
-                      <th className="py-2.5 px-3 font-semibold">Tanggal</th>
-                      <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan (20%)</th>
-                      <th className="py-2.5 px-3 font-semibold text-right">Nasabah (80%)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#e1e5e3]">
-                    {myDeposits.map((tx) => (
-                      <tr key={tx.id}>
-                        <td className="py-3 px-3 align-top tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
-                        <td className="py-3 px-3 align-top space-y-1">
-                          {tx.items.map((item, idx) => (
-                            <div key={`${tx.id}-${idx}`}>
-                              <span className="font-medium text-[#0a0a0a]">{item.namaSaatTransaksi}</span>{" "}
-                              <span className="text-[#4b5563] tab-nums">
-                                ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
-                              </span>
-                            </div>
-                          ))}
-                        </td>
-                        <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
-                        <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap text-[#4b5563]">
-                          {formatRupiah(tx.bagianPengelola)}
-                        </td>
-                        <td className="py-3 px-3 align-top text-right font-bold tab-nums whitespace-nowrap text-[#0f766e]">
-                          +{formatRupiah(tx.bagianNasabah)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+              <div className="space-y-1">
+                <span className="block text-xs font-semibold text-[#4b5563]">Rentang Terpilih</span>
+                <div className="px-3 py-2.5 text-xs rounded-lg bg-[#f7f9f8] border border-[#e1e5e3] font-medium truncate">
+                  {periodLabel}
+                </div>
               </div>
             )}
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#4b5563]">Format Cetak</label>
+              <div className="grid grid-cols-2 p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]">
+                <button
+                  type="button"
+                  onClick={() => setPrintFormat("struk")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${printFormat === "struk" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  Struk
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintFormat("tabel")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${printFormat === "tabel" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  Tabel
+                </button>
+              </div>
+            </div>
           </section>
 
-          {myWithdrawals.length > 0 && (
+          {printFormat === "struk" ? (
+            <article className="print-receipt mx-auto w-full max-w-[380px] bg-white border border-dashed border-[#94a3b8] rounded-xl p-5 space-y-3 text-xs text-[#0a0a0a]">
+              <div className="text-center border-b border-dashed border-[#94a3b8] pb-3 space-y-0.5">
+                <div className="text-sm font-bold text-[#1a3d4a] uppercase tracking-wide">{APP_CONFIG.unitName}</div>
+                <div className="text-[#4b5563]">{APP_CONFIG.institutionName}</div>
+                <div className="font-semibold mt-1 pt-1">STRUK RINCIAN TABUNGAN</div>
+                <div className="text-[#4b5563]">{periodLabel}</div>
+              </div>
+
+              <div className="space-y-1 border-b border-dashed border-[#94a3b8] pb-3 tab-nums">
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4b5563]">Nasabah</span>
+                  <span className="font-semibold text-right">{currentUser.nama}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4b5563]">No. Rekening</span>
+                  <span className="font-mono font-semibold">{currentUser.noRekening}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[#4b5563]">Saldo Aktif</span>
+                  <span className="font-bold text-[#0f766e]">{formatRupiah(currentUser.saldo)}</span>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 border-b border-dashed border-[#94a3b8] pb-3">
+                <div className="font-bold">Rincian Setoran ({periodDeposits.length} transaksi)</div>
+                {periodDeposits.length === 0 ? (
+                  <p className="text-[#4b5563] italic">Tidak ada setoran pada periode ini.</p>
+                ) : (
+                  periodDeposits.map((tx) => (
+                    <div key={tx.id} className="space-y-1 pb-2 border-b border-dotted border-[#cbd5e1] last:border-b-0 last:pb-0">
+                      <div className="flex justify-between font-semibold tab-nums">
+                        <span>{formatDateID(tx.tanggal)}</span>
+                        <span className="text-[#0f766e]">+{formatRupiah(tx.bagianNasabah)}</span>
+                      </div>
+                      {tx.items.map((item, idx) => (
+                        <div key={`${tx.id}-${idx}`} className="flex justify-between gap-2 text-[#4b5563] pl-2 tab-nums">
+                          <span>
+                            {item.namaSaatTransaksi} ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)})
+                          </span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-[#4b5563] pl-2 tab-nums">
+                        <span>Kotor {formatRupiah(tx.totalKotor)}</span>
+                        <span>Pengelola 20%: {formatRupiah(tx.bagianPengelola)}</span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              <div className="space-y-1 border-b border-dashed border-[#94a3b8] pb-3 tab-nums">
+                <div className="flex justify-between">
+                  <span className="text-[#4b5563]">Total Berat Periode</span>
+                  <span className="font-semibold">{formatKg(periodTotalGram)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#4b5563]">Total Nilai Kotor (100%)</span>
+                  <span className="font-semibold">{formatRupiah(periodTotalKotor)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#4b5563]">Dana Pengelolaan (20%)</span>
+                  <span>{formatRupiah(periodTotalPengelola)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold pt-1 text-[#0f766e]">
+                  <span>Masuk Tabungan (80%)</span>
+                  <span>+{formatRupiah(periodTotalNasabah)}</span>
+                </div>
+              </div>
+
+              {(periodWithdrawals.length > 0 || periodAdjustments.length > 0) && (
+                <div className="space-y-1.5 border-b border-dashed border-[#94a3b8] pb-3 tab-nums">
+                  {periodWithdrawals.map((w) => (
+                    <div key={w.id} className="flex justify-between gap-2">
+                      <span>Tarik Tunai ({w.status})</span>
+                      <span className="font-semibold">{formatRupiah(w.nominal)}</span>
+                    </div>
+                  ))}
+                  {periodAdjustments.map((a) => (
+                    <div key={a.id} className="flex justify-between gap-2">
+                      <span>Koreksi: {a.alasan}</span>
+                      <span className="font-semibold">
+                        {a.selisihRupiah > 0 ? `+${formatRupiah(a.selisihRupiah)}` : formatRupiah(a.selisihRupiah)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="text-[11px] leading-relaxed text-[#4b5563] text-center space-y-1">
+                <p>Harga tiap transaksi terkunci sesuai tanggal penimbangan. Pembulatan hanya di total akhir 80/20.</p>
+                <p className="tab-nums">Dicetak: {formatDateTimeID(new Date())}</p>
+                <p className="font-mono font-semibold text-[#0a0a0a]">Verifikasi: {printVerifyCode}</p>
+              </div>
+            </article>
+          ) : (
+            <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Rincian Setoran ({periodLabel})</h2>
+                <span className="text-xs text-[#4b5563] tab-nums">
+                  Total Berat: <strong>{formatKg(periodTotalGram)}</strong> | Saldo Aktif: <strong>{formatRupiah(currentUser.saldo)}</strong>
+                </span>
+              </div>
+              {periodDeposits.length === 0 ? (
+                <p className="p-6 text-sm text-[#4b5563] text-center">Tidak ada transaksi setoran pada periode ini.</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+                    <thead>
+                      <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                        <th className="py-2.5 px-3 font-semibold">Tanggal</th>
+                        <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan (20%)</th>
+                        <th className="py-2.5 px-3 font-semibold text-right">Nasabah (80%)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e1e5e3]">
+                      {periodDeposits.map((tx) => (
+                        <tr key={tx.id}>
+                          <td className="py-3 px-3 align-top tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
+                          <td className="py-3 px-3 align-top space-y-1">
+                            {tx.items.map((item, idx) => (
+                              <div key={`${tx.id}-${idx}`}>
+                                <span className="font-medium text-[#0a0a0a]">{item.namaSaatTransaksi}</span>{" "}
+                                <span className="text-[#4b5563] tab-nums">
+                                  ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
+                                </span>
+                              </div>
+                            ))}
+                          </td>
+                          <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
+                          <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap text-[#4b5563]">
+                            {formatRupiah(tx.bagianPengelola)}
+                          </td>
+                          <td className="py-3 px-3 align-top text-right font-bold tab-nums whitespace-nowrap text-[#0f766e]">
+                            +{formatRupiah(tx.bagianNasabah)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-[#f7f9f8] border-t border-[#e1e5e3] font-bold">
+                        <td className="py-2.5 px-3" colSpan={2}>Total Periode ({formatKg(periodTotalGram)})</td>
+                        <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(periodTotalKotor)}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums text-[#4b5563]">{formatRupiah(periodTotalPengelola)}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums text-[#0f766e]">+{formatRupiah(periodTotalNasabah)}</td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {printFormat === "tabel" && periodWithdrawals.length > 0 && (
             <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-[#e1e5e3]">
                 <h2 className="text-sm font-bold text-[#1a3d4a]">Riwayat Tarik Tunai (Penarikan Penuh)</h2>
               </div>
               <ul className="divide-y divide-[#e1e5e3] text-xs">
-                {myWithdrawals.map((w) => (
+                {periodWithdrawals.map((w) => (
                   <li key={w.id} className="px-4 py-3 flex items-center justify-between gap-3">
                     <div>
                       <div className="font-semibold text-[#0a0a0a]">{w.catatan}</div>
@@ -323,13 +534,13 @@ export default function NasabahPage() {
             </section>
           )}
 
-          {myAdjustments.length > 0 && (
+          {printFormat === "tabel" && periodAdjustments.length > 0 && (
             <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
               <div className="px-4 py-3 border-b border-[#e1e5e3]">
                 <h2 className="text-sm font-bold text-[#1a3d4a]">Jurnal Penyesuaian</h2>
               </div>
               <ul className="divide-y divide-[#e1e5e3] text-xs">
-                {myAdjustments.map((a) => (
+                {periodAdjustments.map((a) => (
                   <li key={a.id} className="px-4 py-3 flex items-center justify-between gap-3">
                     <div>
                       <div className="font-semibold text-[#0a0a0a]">{a.alasan}</div>

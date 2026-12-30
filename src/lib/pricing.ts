@@ -200,3 +200,43 @@ export function verificationCode(seed: string): string {
   }
   return `BS-${hash.toString(16).toUpperCase().padStart(6, "0").slice(0, 6)}`;
 }
+
+export type ReportPeriodMode = "bulan" | "minggu";
+
+export function getMonthWeekOptions(monthKey: string): { fridayISO: string; label: string; weekNumber: number }[] {
+  const [year, month] = monthKey.split("-").map(Number);
+  if (!year || !month) return [];
+  return getFridaysInMonth(year, month - 1).map((friday, idx) => ({
+    fridayISO: toISODate(friday),
+    weekNumber: idx + 1,
+    label: `Minggu ${idx + 1} (Jumat ${formatDateID(friday)})`,
+  }));
+}
+
+export function matchesReportPeriod(
+  isoDateTime: string,
+  mode: ReportPeriodMode,
+  monthKey: string,
+  fridayISO: string,
+): boolean {
+  const d = new Date(isoDateTime);
+  if (Number.isNaN(d.getTime())) return false;
+  if (mode === "bulan") {
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    return ym === monthKey;
+  }
+  return toISODate(getFridayOfWeek(d)) === fridayISO;
+}
+
+export function formatReportPeriodLabel(mode: ReportPeriodMode, monthKey: string, fridayISO: string): string {
+  if (mode === "bulan") {
+    const [year, month] = monthKey.split("-").map(Number);
+    const months = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+    ];
+    return `Bulan ${months[(month || 1) - 1]} ${year}`;
+  }
+  const opt = getMonthWeekOptions(monthKey).find((o) => o.fridayISO === fridayISO);
+  return opt ? `Minggu ${opt.weekNumber} (update per tanggal ${formatDateID(`${fridayISO}T09:00:00+07:00`)})` : `Pekan ${fridayISO}`;
+}

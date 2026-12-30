@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Lock,
   Plus,
+  Printer,
   Users,
   Wallet,
 } from "lucide-react";
@@ -22,9 +23,14 @@ import {
   formatDateID,
   formatDateTimeID,
   formatKg,
+  formatReportPeriodLabel,
   formatRupiah,
+  getMonthWeekOptions,
   kgToGram,
+  matchesReportPeriod,
   toISODate,
+  verificationCode,
+  type ReportPeriodMode,
 } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
 import type { AccountStatus, CashEntry, NasabahType, Role } from "@/lib/types";
@@ -86,6 +92,11 @@ export default function BendaharaPage() {
   const [adjAmount, setAdjAmount] = useState("");
   const [adjReason, setAdjReason] = useState("");
 
+  // Recap print state
+  const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
+  const [recapMonth, setRecapMonth] = useState("2026-02");
+  const [recapFriday, setRecapFriday] = useState("2026-02-20");
+
   useEffect(() => {
     if (!hydrated) return;
     if (!currentUser) {
@@ -108,6 +119,7 @@ export default function BendaharaPage() {
     { id: "harga", label: "Harga Jumat", icon: CalendarDays },
     { id: "akun", label: "Nasabah & Akun", icon: Users },
     { id: "kas", label: "Kas & Jual", icon: Wallet },
+    { id: "rekap", label: "Rekap & Cetak", icon: Printer },
     { id: "audit", label: "Koreksi & Log", icon: ClipboardList },
   ];
 
@@ -138,6 +150,73 @@ export default function BendaharaPage() {
   const carryRows = useMemo(
     () => buildMonthlyCarryForward(priceCatId, state.priceHistory, yNum, mNum - 1),
     [priceCatId, state.priceHistory, yNum, mNum],
+  );
+
+  const recapWeekOptions = useMemo(() => getMonthWeekOptions(recapMonth), [recapMonth]);
+  const activeRecapFriday = recapWeekOptions.some((w) => w.fridayISO === recapFriday)
+    ? recapFriday
+    : (recapWeekOptions[0]?.fridayISO ?? "");
+  const recapPeriodLabel = formatReportPeriodLabel(recapMode, recapMonth, activeRecapFriday);
+
+  const recapDeposits = useMemo(
+    () => state.deposits.filter((d) => matchesReportPeriod(d.tanggal, recapMode, recapMonth, activeRecapFriday)),
+    [state.deposits, recapMode, recapMonth, activeRecapFriday],
+  );
+  const recapTotalGram = recapDeposits.reduce((s, d) => s + d.items.reduce((a, i) => a + i.beratGram, 0), 0);
+  const recapTotalKotor = recapDeposits.reduce((s, d) => s + d.totalKotor, 0);
+  const recapTotalNasabah = recapDeposits.reduce((s, d) => s + d.bagianNasabah, 0);
+  const recapTotalPengelola = recapDeposits.reduce((s, d) => s + d.bagianPengelola, 0);
+
+  const recapByCategory = useMemo(() => {
+    const map = new Map<string, { nama: string; beratGram: number; nilaiKotor: number; jumlahItem: number }>();
+    for (const tx of recapDeposits) {
+      for (const item of tx.items) {
+        const prev = map.get(item.sampahId) ?? {
+          nama: item.namaSaatTransaksi,
+          beratGram: 0,
+          nilaiKotor: 0,
+          jumlahItem: 0,
+        };
+        prev.beratGram += item.beratGram;
+        prev.nilaiKotor += Math.round(item.subtotalKotorPresisi);
+        prev.jumlahItem += 1;
+        map.set(item.sampahId, prev);
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => b.beratGram - a.beratGram);
+  }, [recapDeposits]);
+
+  const recapByNasabah = useMemo(() => {
+    const map = new Map<string, { nama: string; noRekening: string; trxCount: number; beratGram: number; kotor: number; nasabah80: number; saldo: number }>();
+    for (const tx of recapDeposits) {
+      const u = state.users.find((x) => x.uid === tx.nasabahId);
+      const prev = map.get(tx.nasabahId) ?? {
+        nama: u?.nama ?? "-",
+        noRekening: u?.noRekening ?? "-",
+        trxCount: 0,
+        beratGram: 0,
+        kotor: 0,
+        nasabah80: 0,
+        saldo: u?.saldo ?? 0,
+      };
+      prev.trxCount += 1;
+      prev.beratGram += tx.items.reduce((a, i) => a + i.beratGram, 0);
+      prev.kotor += tx.totalKotor;
+      prev.nasabah80 += tx.bagianNasabah;
+      map.set(tx.nasabahId, prev);
+    }
+    return Array.from(map.values()).sort((a, b) => b.beratGram - a.beratGram);
+  }, [recapDeposits, state.users]);
+
+  const recapSales = useMemo(
+    () => state.collectorSales.filter((s) => matchesReportPeriod(s.tanggal, recapMode, recapMonth, activeRecapFriday)),
+    [state.collectorSales, recapMode, recapMonth, activeRecapFriday],
+  );
+  const recapSalesGram = recapSales.reduce((s, x) => s + x.totalBeratGram, 0);
+  const recapSalesValue = recapSales.reduce((s, x) => s + x.totalNilaiJual, 0);
+  const recapVerifyCode = useMemo(
+    () => verificationCode(`REKAP-${recapMode}-${recapMonth}-${activeRecapFriday}-${recapTotalGram}-${recapTotalKotor}`),
+    [recapMode, recapMonth, activeRecapFriday, recapTotalGram, recapTotalKotor],
   );
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
@@ -830,6 +909,232 @@ export default function BendaharaPage() {
               ))}
             </ul>
           </section>
+        </div>
+      )}
+
+      {/* REKAP & CETAK PDF BENDAHARA */}
+      {tab === "rekap" && (
+        <div className="space-y-4 print-sheet">
+          {/* Print Header */}
+          <div className="print-only hidden border-b border-slate-400 pb-3 mb-4">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h1 className="text-lg font-bold text-black">{APP_CONFIG.unitName}</h1>
+                <p className="text-xs text-slate-700">{APP_CONFIG.institutionName}</p>
+                <p className="text-xs font-semibold text-black mt-1">Rekap Lengkap Pengumpulan Sampah</p>
+              </div>
+              <div className="text-right text-xs text-slate-700 tab-nums">
+                <div>Periode: <strong>{recapPeriodLabel}</strong></div>
+                <div>Dicetak: {formatDateTimeID(new Date())}</div>
+                <div>Kode: <strong>{recapVerifyCode}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="no-print flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Rekap Lengkap &amp; Cetak PDF</h1>
+              <p className="text-xs text-[#4b5563]">Total kg terkumpul per kategori, per nasabah, dan penjualan pengepul.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
+            >
+              <Printer className="w-4 h-4" aria-hidden={true} />
+              Cetak / Simpan Rekap PDF
+            </button>
+          </div>
+
+          {/* Filter Periode */}
+          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div className="space-y-1">
+              <label className="block text-xs font-semibold text-[#4b5563]">Periode Rekap</label>
+              <div className="grid grid-cols-2 p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]">
+                <button
+                  type="button"
+                  onClick={() => setRecapMode("bulan")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "bulan" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  1 Bulan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRecapMode("minggu")}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "minggu" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                >
+                  1 Minggu
+                </button>
+              </div>
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="recap-month" className="block text-xs font-semibold text-[#4b5563]">Bulan</label>
+              <input
+                id="recap-month"
+                type="month"
+                value={recapMonth}
+                onChange={(e) => setRecapMonth(e.target.value)}
+                className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+              />
+            </div>
+            {recapMode === "minggu" ? (
+              <div className="space-y-1">
+                <label htmlFor="recap-week" className="block text-xs font-semibold text-[#4b5563]">Minggu (Patokan Jumat)</label>
+                <select
+                  id="recap-week"
+                  value={activeRecapFriday}
+                  onChange={(e) => setRecapFriday(e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+                >
+                  {recapWeekOptions.map((w) => (
+                    <option key={w.fridayISO} value={w.fridayISO}>{w.label}</option>
+                  ))}
+                </select>
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <span className="block text-xs font-semibold text-[#4b5563]">Rentang Terpilih</span>
+                <div className="px-3 py-2.5 text-xs rounded-lg bg-[#f7f9f8] border border-[#e1e5e3] font-medium truncate">
+                  {recapPeriodLabel}
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* Ringkasan Berat & Nilai */}
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="hero-civic rounded-xl p-4">
+              <div className="text-xs opacity-90">Total Sampah Terkumpul</div>
+              <div className="text-2xl font-bold tab-nums mt-1">{formatKg(recapTotalGram)}</div>
+              <div className="text-xs text-[#b7ebd9] mt-0.5">{recapDeposits.length} transaksi setoran</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Total Nilai Kotor (100%)</div>
+              <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalKotor)}</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Hak Nasabah (80%)</div>
+              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(recapTotalNasabah)}</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Dana Pengelolaan (20%)</div>
+              <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalPengelola)}</div>
+            </div>
+          </section>
+
+          {/* Rekap per Kategori Sampah */}
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap Jumlah kg per Kategori ({recapPeriodLabel})</h2>
+            </div>
+            {recapByCategory.length === 0 ? (
+              <p className="p-5 text-xs text-[#4b5563] text-center">Belum ada sampah terkumpul pada periode ini.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse min-w-[460px]">
+                  <thead>
+                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                      <th className="py-2.5 px-3 font-semibold">Jenis Sampah</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Jml Setor</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Total Berat</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Porsi</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Nilai Kotor</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1e5e3]">
+                    {recapByCategory.map((c) => {
+                      const pct = recapTotalGram > 0 ? ((c.beratGram / recapTotalGram) * 100).toFixed(1) : "0.0";
+                      return (
+                        <tr key={c.nama}>
+                          <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{c.nama}</td>
+                          <td className="py-2.5 px-3 text-right tab-nums">{c.jumlahItem}x</td>
+                          <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#0f766e]">{formatKg(c.beratGram)}</td>
+                          <td className="py-2.5 px-3 text-right tab-nums text-[#4b5563]">{pct}%</td>
+                          <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(c.nilaiKotor)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot>
+                    <tr className="bg-[#f7f9f8] border-t border-[#e1e5e3] font-bold">
+                      <td className="py-2.5 px-3" colSpan={2}>Total Keseluruhan</td>
+                      <td className="py-2.5 px-3 text-right tab-nums text-[#0f766e]">{formatKg(recapTotalGram)}</td>
+                      <td className="py-2.5 px-3 text-right tab-nums">100%</td>
+                      <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(recapTotalKotor)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Rekap per Nasabah */}
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap per Nasabah ({recapPeriodLabel})</h2>
+            </div>
+            {recapByNasabah.length === 0 ? (
+              <p className="p-5 text-xs text-[#4b5563] text-center">Belum ada transaksi nasabah pada periode ini.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse min-w-[540px]">
+                  <thead>
+                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                      <th className="py-2.5 px-3 font-semibold">Rekening</th>
+                      <th className="py-2.5 px-3 font-semibold">Nama Nasabah</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Setor</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Total Berat</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Masuk 80%</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Saldo Kini</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1e5e3]">
+                    {recapByNasabah.map((n) => (
+                      <tr key={n.noRekening}>
+                        <td className="py-2.5 px-3 font-mono tab-nums">{n.noRekening}</td>
+                        <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{n.nama}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums">{n.trxCount}x</td>
+                        <td className="py-2.5 px-3 text-right font-semibold tab-nums">{formatKg(n.beratGram)}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(n.kotor)}</td>
+                        <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#0f766e]">{formatRupiah(n.nasabah80)}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(n.saldo)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* Ringkasan Penjualan ke Pengepul */}
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div>
+              <div className="font-bold text-[#1a3d4a]">Penjualan ke Pengepul ({recapPeriodLabel})</div>
+              <div className="text-[#4b5563] mt-0.5">{recapSales.length} transaksi penjualan tercatat</div>
+            </div>
+            <div className="flex items-center gap-5 tab-nums">
+              <div>
+                <div className="text-[#4b5563]">Berat Terjual</div>
+                <div className="font-bold text-sm">{formatKg(recapSalesGram)}</div>
+              </div>
+              <div className="text-right">
+                <div className="text-[#4b5563]">Total Nilai Jual</div>
+                <div className="font-bold text-sm text-[#1a3d4a]">{formatRupiah(recapSalesValue)}</div>
+              </div>
+            </div>
+          </section>
+
+          <footer className="bg-[#f7f9f8] border border-[#e1e5e3] rounded-xl p-4 text-xs text-[#4b5563] space-y-1.5">
+            <p className="font-semibold text-[#0a0a0a]">Catatan Rekap Bendahara:</p>
+            <p>
+              Seluruh angka berat (kg) dan nominal berasal dari transaksi terkunci (harga snapshot saat penimbangan) dengan skema bagi hasil 80% hak nasabah dan 20% dana operasional pengelolaan bank sampah.
+            </p>
+            <div className="pt-1 border-t border-[#e1e5e3] flex flex-wrap justify-between gap-2 tab-nums">
+              <span>Dicetak: {formatDateTimeID(new Date())}</span>
+              <span>Kode Verifikasi: <strong>{recapVerifyCode}</strong></span>
+            </div>
+          </footer>
         </div>
       )}
 

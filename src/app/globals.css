@@ -80,6 +80,15 @@
     margin: 0 !important;
     background: #ffffff !important;
   }
+  .print-receipt {
+    max-width: 82mm !important;
+    width: 100% !important;
+    margin: 0 auto !important;
+    padding: 4mm !important;
+    border: 1px dashed #64748b !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
   .hero-civic {
     background: #f3f5f4 !important;
     color: #0a0a0a !important;
