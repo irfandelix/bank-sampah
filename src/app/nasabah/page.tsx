@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { FridayStepChart } from "@/components/FridayStepChart";
+import { NasabahGrowthChart } from "@/components/NasabahGrowthChart";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { APP_CONFIG } from "@/lib/config";
 import {
@@ -232,6 +233,8 @@ export default function NasabahPage() {
               <div className="text-lg font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(total80Mine)}</div>
             </div>
           </section>
+
+          <NasabahGrowthChart deposits={myDeposits} />
 
           <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">

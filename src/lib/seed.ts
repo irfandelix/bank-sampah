@@ -172,6 +172,27 @@ export const INITIAL_STATE: BankSampahState = {
   priceHistory,
   deposits: [
     {
+      id: "tx-000",
+      unitId: APP_CONFIG.unitId,
+      nasabahId: "u-n1",
+      petugasId: "u-petugas",
+      tanggal: "2026-01-23T09:30:00+07:00",
+      items: [
+        {
+          sampahId: "kardus",
+          namaSaatTransaksi: "Kardus",
+          beratGram: 4500,
+          hargaPerKgSaatTransaksi: 1200,
+          subtotalKotorPresisi: 5400,
+        },
+      ],
+      totalKotor: 5400,
+      nasabahSharePercent: 80,
+      pengelolaSharePercent: 20,
+      bagianNasabah: 4320,
+      bagianPengelola: 1080,
+    },
+    {
       id: "tx-001",
       unitId: APP_CONFIG.unitId,
       nasabahId: "u-n1",
@@ -284,6 +305,16 @@ export const INITIAL_STATE: BankSampahState = {
   ],
   adjustments: [],
   cashEntries: [
+    {
+      id: "kas-000",
+      unitId: APP_CONFIG.unitId,
+      tipe: "masuk_20",
+      nominal: 1080,
+      keterangan: "Bagi hasil 20% setoran tx-000",
+      tanggal: "2026-01-23T09:30:00+07:00",
+      dibuatOleh: "u-petugas",
+      referensiId: "tx-000",
+    },
     {
       id: "kas-001",
       unitId: APP_CONFIG.unitId,
