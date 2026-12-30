@@ -94,6 +94,7 @@ export default function BendaharaPage() {
   const [newCatPrice, setNewCatPrice] = useState("");
   const [editingCatId, setEditingCatId] = useState<string | null>(null);
   const [editingCatName, setEditingCatName] = useState("");
+  const [hargaView, setHargaView] = useState<"update" | "kategori">("update");
 
   // Account management state
   const [statusFilter, setStatusFilter] = useState<"semua" | AccountStatus>("semua");
@@ -570,12 +571,40 @@ export default function BendaharaPage() {
       {/* HARGA JUMAT */}
       {tab === "harga" && (
         <div className="space-y-4">
-          <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Kelola Harga &amp; Acuan Jumat</h1>
-            <p className="text-xs text-[#4b5563]">{APP_CONFIG.categoryRevisionNote}</p>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Harga &amp; Kategori Sampah</h1>
+              <p className="text-xs text-[#4b5563]">{APP_CONFIG.categoryRevisionNote}</p>
+            </div>
+            <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] shrink-0" role="tablist" aria-label="Pilih tampilan harga dan kategori">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={hargaView === "update"}
+                onClick={() => setHargaView("update")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
+                  hargaView === "update" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
+                }`}
+              >
+                Update &amp; Grafik
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={hargaView === "kategori"}
+                onClick={() => setHargaView("kategori")}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
+                  hargaView === "kategori" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
+                }`}
+              >
+                Daftar Kategori ({state.categories.length})
+              </button>
+            </div>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+          {hargaView === "update" && (
+            <>
+              <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Update Harga Barang Bekas (Transaksi Lama Tetap Aman)</h2>
             <form
               onSubmit={(e) => {
@@ -690,7 +719,10 @@ export default function BendaharaPage() {
               </table>
             </div>
           </section>
+            </>
+          )}
 
+          {hargaView === "kategori" && (
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-[#1a3d4a]">Pengaturan Kategori Sampah ({state.categories.length})</h2>
@@ -838,6 +870,7 @@ export default function BendaharaPage() {
               </table>
             </div>
           </section>
+          )}
         </div>
       )}
 
