@@ -370,20 +370,21 @@ export default function BendaharaPage() {
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse min-w-[560px]">
+              <table className="w-full text-left text-xs border-collapse min-w-[680px]">
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
-                    <th className="py-2.5 px-3 font-semibold">Tanggal</th>
-                    <th className="py-2.5 px-3 font-semibold">Nasabah</th>
-                    <th className="py-2.5 px-3 font-semibold">Item</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Tabungan Nasabah</th>
-                    <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Tanggal</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Nasabah</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Item</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Kotor</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Tabungan Nasabah</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Dana Pengelolaan</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e5e3]">
                   {state.deposits.map((tx) => {
                     const n = state.users.find((u) => u.uid === tx.nasabahId);
+                    const num = (v: number) => new Intl.NumberFormat("id-ID").format(Math.round(v));
                     return (
                       <tr key={tx.id}>
                         <td className="py-2.5 px-3 tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
@@ -394,9 +395,24 @@ export default function BendaharaPage() {
                         <td className="py-2.5 px-3 text-[#4b5563]">
                           {tx.items.map((i) => `${i.namaSaatTransaksi} ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)})`).join(", ")}
                         </td>
-                        <td className="py-2.5 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
-                        <td className="py-2.5 px-3 text-right font-semibold text-[#0f766e] tab-nums whitespace-nowrap">{formatRupiah(tx.bagianNasabah)}</td>
-                        <td className="py-2.5 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(tx.bagianPengelola)}</td>
+                        <td className="py-2.5 px-3 tab-nums whitespace-nowrap">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-[#4b5563]">Rp</span>
+                            <span>{num(tx.totalKotor)}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 font-semibold text-[#0f766e] tab-nums whitespace-nowrap">
+                          <div className="flex items-center justify-between gap-3">
+                            <span>Rp</span>
+                            <span>{num(tx.bagianNasabah)}</span>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 tab-nums whitespace-nowrap">
+                          <div className="flex items-center justify-between gap-3">
+                            <span className="text-[#4b5563]">Rp</span>
+                            <span>{num(tx.bagianPengelola)}</span>
+                          </div>
+                        </td>
                       </tr>
                     );
                   })}
