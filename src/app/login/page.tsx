@@ -1,0 +1,186 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, KeyRound, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
+import { APP_CONFIG } from "@/lib/config";
+import { useStore } from "@/lib/store";
+
+export default function LoginPage() {
+  const { login, state } = useStore();
+  const router = useRouter();
+  const [mode, setMode] = useState<"nasabah" | "pengurus">("nasabah");
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const res = login(identifier, password, mode);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    const logged = state.users.find((u) =>
+      mode === "nasabah"
+        ? u.role === "nasabah" && u.noRekening?.toLowerCase() === identifier.trim().toLowerCase()
+        : (u.role === "bendahara" || u.role === "petugas") &&
+          u.username?.toLowerCase() === identifier.trim().toLowerCase(),
+    );
+    if (logged?.mustChangePassword) {
+      router.replace("/ganti-password");
+    } else if (logged) {
+      router.replace(`/${logged.role}`);
+    } else {
+      router.replace("/");
+    }
+  }
+
+  function fillDemo(nextMode: "nasabah" | "pengurus", id: string, pw: string) {
+    setMode(nextMode);
+    setIdentifier(id);
+    setPassword(pw);
+    setError("");
+  }
+
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center bg-[#f3f5f4] p-4 sm:p-6">
+      <div className="w-full max-w-md space-y-5">
+        {/* Brand Header */}
+        <div className="text-center space-y-2">
+          <div className="w-12 h-12 rounded-xl hero-civic flex items-center justify-center mx-auto">
+            <Recycle className="w-6 h-6" aria-hidden={true} />
+          </div>
+          <div>
+            <h1 className="text-xl font-bold text-[#1a3d4a] tracking-tight">{APP_CONFIG.unitName}</h1>
+            <p className="text-xs text-[#4b5563] mt-0.5">{APP_CONFIG.institutionName}</p>
+          </div>
+        </div>
+
+        {/* Login Card */}
+        <section className="bg-white border border-[#e1e5e3] rounded-xl p-5 sm:p-6 space-y-4">
+          <div className="grid grid-cols-2 p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]" role="tablist" aria-label="Pilih jalur masuk">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "nasabah"}
+              onClick={() => {
+                setMode("nasabah");
+                setError("");
+              }}
+              className={`py-2 px-3 text-xs font-semibold rounded-md min-h-[40px] flex items-center justify-center gap-1.5 transition-colors ${
+                mode === "nasabah" ? "bg-white text-[#0f766e] shadow-xs border border-[#e1e5e3]" : "text-[#4b5563]"
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" aria-hidden={true} />
+              Nasabah
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "pengurus"}
+              onClick={() => {
+                setMode("pengurus");
+                setError("");
+              }}
+              className={`py-2 px-3 text-xs font-semibold rounded-md min-h-[40px] flex items-center justify-center gap-1.5 transition-colors ${
+                mode === "pengurus" ? "bg-white text-[#0f766e] shadow-xs border border-[#e1e5e3]" : "text-[#4b5563]"
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" aria-hidden={true} />
+              Pengurus
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <label htmlFor="identifier" className="block text-xs font-semibold text-[#0a0a0a]">
+                {mode === "nasabah" ? "Nomor Rekening" : "Username"}
+              </label>
+              <input
+                id="identifier"
+                type="text"
+                autoComplete="username"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder={mode === "nasabah" ? "Contoh: 172026001" : "Contoh: bendahara"}
+                className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg bg-white text-[#0a0a0a] min-h-[44px] tab-nums"
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="password" className="block text-xs font-semibold text-[#0a0a0a]">
+                Password / PIN
+              </label>
+              <input
+                id="password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Masukkan password"
+                className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg bg-white text-[#0a0a0a] min-h-[44px]"
+                required
+              />
+            </div>
+
+            {error && (
+              <div role="alert" className="flex items-start gap-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden={true} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2 transition-colors"
+            >
+              <Lock className="w-4 h-4" aria-hidden={true} />
+              Masuk ke Sistem
+            </button>
+          </form>
+
+          <p className="text-xs text-[#4b5563] leading-relaxed border-t border-[#e1e5e3] pt-3">
+            Tidak ada pendaftaran mandiri. Akun nasabah, petugas, dan bendahara dibuatkan langsung oleh admin/bendahara unit.
+          </p>
+        </section>
+
+        {/* Demo Quick-Fill Panel (Prototype Only) */}
+        <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#1a3d4a]">
+            <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
+            Akun Demo Prototype (Klik untuk isi otomatis)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => fillDemo("pengurus", "bendahara", "bendahara123")}
+              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+            >
+              <div className="font-semibold text-[#0a0a0a]">Bendahara</div>
+              <div className="text-[#4b5563] tab-nums">bendahara</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("pengurus", "petugas", "petugas123")}
+              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+            >
+              <div className="font-semibold text-[#0a0a0a]">Petugas</div>
+              <div className="text-[#4b5563] tab-nums">petugas</div>
+            </button>
+            <button
+              type="button"
+              onClick={() => fillDemo("nasabah", "172026001", "123456")}
+              className="px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-left min-h-[44px]"
+            >
+              <div className="font-semibold text-[#0a0a0a]">Nasabah</div>
+              <div className="text-[#4b5563] tab-nums">172026001</div>
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+}

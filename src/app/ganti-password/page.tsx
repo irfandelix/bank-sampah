@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { KeyRound } from "lucide-react";
+import { useStore } from "@/lib/store";
+
+export default function GantiPasswordPage() {
+  const { currentUser, hydrated, changePassword, logout } = useStore();
+  const router = useRouter();
+  const [newPassword, setNewPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (hydrated && !currentUser) router.replace("/login");
+  }, [hydrated, currentUser, router]);
+
+  if (!currentUser) return null;
+
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (newPassword.trim().length < 6) {
+      setError("Password baru minimal 6 karakter");
+      return;
+    }
+    if (newPassword !== confirm) {
+      setError("Konfirmasi password tidak sama");
+      return;
+    }
+    const res = changePassword(newPassword);
+    if (!res.ok) {
+      setError(res.message);
+      return;
+    }
+    router.replace(`/${currentUser!.role}`);
+  }
+
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4] p-4">
+      <section className="w-full max-w-md bg-white border border-[#e1e5e3] rounded-xl p-6 space-y-4">
+        <div className="flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-lg bg-[#e6f4f1] text-[#0f766e] flex items-center justify-center">
+            <KeyRound className="w-5 h-5" aria-hidden={true} />
+          </div>
+          <div>
+            <h1 className="text-base font-bold text-[#1a3d4a]">Wajib Ganti Password</h1>
+            <p className="text-xs text-[#4b5563]">Login pertama untuk {currentUser.nama}</p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label htmlFor="pw-new" className="block text-xs font-semibold">Password Baru</label>
+            <input
+              id="pw-new"
+              type="password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+              placeholder="Minimal 6 karakter"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label htmlFor="pw-confirm" className="block text-xs font-semibold">Ulangi Password Baru</label>
+            <input
+              id="pw-confirm"
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+              placeholder="Ulangi password baru"
+              required
+            />
+          </div>
+          {error && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">{error}</p>}
+          <button
+            type="submit"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[46px]"
+          >
+            Simpan &amp; Lanjutkan
+          </button>
+          <button
+            type="button"
+            onClick={() => { logout(); router.replace("/login"); }}
+            className="w-full py-2 px-4 rounded-lg border border-[#e1e5e3] text-xs font-medium text-[#4b5563] min-h-[40px]"
+          >
+            Batal &amp; Keluar
+          </button>
+        </form>
+      </section>
+    </main>
+  );
+}

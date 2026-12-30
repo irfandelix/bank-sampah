@@ -1,0 +1,521 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Banknote,
+  CalendarDays,
+  CheckCircle2,
+  Home,
+  Lock,
+  Printer,
+  QrCode,
+  ReceiptText,
+  User,
+} from "lucide-react";
+import { AppShell, type NavItem } from "@/components/AppShell";
+import { FridayStepChart } from "@/components/FridayStepChart";
+import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
+import { APP_CONFIG } from "@/lib/config";
+import {
+  buildMonthlyCarryForward,
+  formatDateID,
+  formatDateTimeID,
+  formatKg,
+  formatRupiah,
+  verificationCode,
+} from "@/lib/pricing";
+import { useStore } from "@/lib/store";
+
+const NAV_ITEMS: NavItem[] = [
+  { id: "beranda", label: "Beranda", icon: Home },
+  { id: "mutasi", label: "Mutasi & PDF", icon: ReceiptText },
+  { id: "harga", label: "Harga Jumat", icon: CalendarDays },
+  { id: "akun", label: "Akun", icon: User },
+];
+
+export default function NasabahPage() {
+  const { state, hydrated, currentUser, logout, requestWithdrawal } = useStore();
+  const router = useRouter();
+  const [tab, setTab] = useState("beranda");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("kardus");
+  const [selectedMonth, setSelectedMonth] = useState("2026-02");
+  const [withdrawModal, setWithdrawModal] = useState(false);
+  const [withdrawNote, setWithdrawNote] = useState("");
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!currentUser) {
+      router.replace("/login");
+    } else if (currentUser.mustChangePassword) {
+      router.replace("/ganti-password");
+    } else if (currentUser.role !== "nasabah") {
+      router.replace(`/${currentUser.role}`);
+    }
+  }, [hydrated, currentUser, router]);
+
+  const myDeposits = useMemo(
+    () => (currentUser ? state.deposits.filter((d) => d.nasabahId === currentUser.uid) : []),
+    [state.deposits, currentUser],
+  );
+  const myWithdrawals = useMemo(
+    () => (currentUser ? state.withdrawals.filter((w) => w.nasabahId === currentUser.uid) : []),
+    [state.withdrawals, currentUser],
+  );
+  const myAdjustments = useMemo(
+    () => (currentUser ? state.adjustments.filter((a) => a.nasabahId === currentUser.uid) : []),
+    [state.adjustments, currentUser],
+  );
+
+  const hasPending = myWithdrawals.some((w) => w.status === "menunggu");
+  const [yearNum, monthNum] = selectedMonth.split("-").map(Number);
+  const carryRows = useMemo(
+    () => buildMonthlyCarryForward(selectedCategoryId, state.priceHistory, yearNum, monthNum - 1),
+    [selectedCategoryId, state.priceHistory, yearNum, monthNum],
+  );
+
+  const selectedCategory = state.categories.find((c) => c.id === selectedCategoryId);
+  const printVerifyCode = useMemo(
+    () => verificationCode(`${currentUser?.noRekening ?? ""}-${selectedMonth}-${myDeposits.length}-${currentUser?.saldo ?? 0}`),
+    [currentUser, selectedMonth, myDeposits.length],
+  );
+
+  if (!hydrated || !currentUser || currentUser.role !== "nasabah") {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4]">
+        <p className="text-sm text-[#4b5563]">Memuat portal nasabah...</p>
+      </main>
+    );
+  }
+
+  function handleWithdrawSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const res = requestWithdrawal(withdrawNote);
+    setFeedback(res);
+    if (res.ok) {
+      setWithdrawNote("");
+      setWithdrawModal(false);
+    }
+  }
+
+  function handlePrint() {
+    setTab("mutasi");
+    setTimeout(() => window.print(), 100);
+  }
+
+  const totalKotorMine = myDeposits.reduce((sum, d) => sum + d.totalKotor, 0);
+  const total80Mine = myDeposits.reduce((sum, d) => sum + d.bagianNasabah, 0);
+
+  return (
+    <AppShell
+      user={currentUser}
+      subtitle="Portal Nasabah"
+      navItems={NAV_ITEMS}
+      activeTab={tab}
+      onTabChange={setTab}
+      onLogout={() => { logout(); router.replace("/login"); }}
+    >
+      {/* Print-Only Header */}
+      <div className="print-only hidden border-b border-slate-300 pb-3 mb-4">
+        <div className="flex items-start justify-between">
+          <div>
+            <h1 className="text-lg font-bold text-black">{APP_CONFIG.unitName}</h1>
+            <p className="text-xs text-slate-700">{APP_CONFIG.institutionName}</p>
+            <p className="text-xs text-slate-700 mt-1">Rekening Koran Tabungan Sampah</p>
+          </div>
+          <div className="text-right text-xs text-slate-700 tab-nums">
+            <div>No. Rek: <strong>{currentUser.noRekening}</strong></div>
+            <div>Nama: <strong>{currentUser.nama}</strong></div>
+            <div>Periode: {selectedMonth}</div>
+          </div>
+        </div>
+      </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`no-print p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+            feedback.ok
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : "bg-rose-50 border-rose-200 text-rose-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
+            {feedback.message}
+          </span>
+          <button type="button" onClick={() => setFeedback(null)} className="font-semibold underline">
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* BERANDA */}
+      {tab === "beranda" && (
+        <div className="space-y-4">
+          <section className="hero-civic rounded-xl p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <p className="text-xs opacity-90">Saldo Tabungan Aktif (Bagian 80%)</p>
+                <h1 className="text-3xl sm:text-4xl font-bold tracking-tight tab-nums mt-1">
+                  {formatRupiah(currentUser.saldo)}
+                </h1>
+              </div>
+              <AccountStatusBadge status={currentUser.statusAkun} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
+              <span className="tab-nums">No. Rek (sementara): <strong>{currentUser.noRekening}</strong></span>
+              <span className="text-[#b7ebd9]">Tipe: {currentUser.tipeNasabah === "unit" ? "Unit / Bidang" : "Perorangan"}</span>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+            <button
+              type="button"
+              onClick={() => setWithdrawModal(true)}
+              disabled={currentUser.saldo <= 0 || hasPending}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] disabled:bg-slate-200 disabled:text-slate-500 text-white text-sm font-semibold min-h-[48px] transition-colors"
+            >
+              <Banknote className="w-4 h-4" aria-hidden={true} />
+              {hasPending ? "Menunggu Persetujuan Tarik Tunai" : "Ajukan Tarik Tunai Penuh"}
+            </button>
+            <button
+              type="button"
+              onClick={handlePrint}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-lg bg-white hover:bg-[#f7f9f8] border border-[#e1e5e3] text-[#0a0a0a] text-sm font-semibold min-h-[48px] transition-colors"
+            >
+              <Printer className="w-4 h-4" aria-hidden={true} />
+              Unduh / Cetak Rekening Koran (PDF)
+            </button>
+          </div>
+
+          <section className="grid grid-cols-2 gap-3">
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Total Nilai Kotor</div>
+              <div className="text-lg font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(totalKotorMine)}</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Total Masuk 80%</div>
+              <div className="text-lg font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(total80Mine)}</div>
+            </div>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Setoran Terbaru</h2>
+              <span className="inline-flex items-center gap-1 text-xs text-[#4b5563]">
+                <Lock className="w-3 h-3" aria-hidden={true} />
+                Harga terkunci
+              </span>
+            </div>
+            {myDeposits.length === 0 ? (
+              <p className="p-5 text-sm text-[#4b5563] text-center">Belum ada transaksi setoran.</p>
+            ) : (
+              <ul className="divide-y divide-[#e1e5e3]">
+                {myDeposits.slice(0, 3).map((tx) => (
+                  <li key={tx.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[#0a0a0a] truncate">
+                        {tx.items.map((i) => `${i.namaSaatTransaksi} (${formatKg(i.beratGram)})`).join(", ")}
+                      </div>
+                      <div className="text-xs text-[#4b5563] tab-nums mt-0.5">
+                        {formatDateID(tx.tanggal)} · Kotor {formatRupiah(tx.totalKotor)} · Pengelola {tx.pengelolaSharePercent}% ({formatRupiah(tx.bagianPengelola)})
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-sm font-bold text-[#0f766e] tab-nums">+{formatRupiah(tx.bagianNasabah)}</div>
+                      <div className="text-xs text-[#4b5563]">{tx.nasabahSharePercent}%</div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* MUTASI & REKENING KORAN PDF */}
+      {tab === "mutasi" && (
+        <div className="space-y-4 print-sheet">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Mutasi &amp; Rekening Koran</h1>
+              <p className="text-xs text-[#4b5563]">Riwayat terkunci (tidak berubah mengikuti harga baru)</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
+            >
+              <Printer className="w-4 h-4" aria-hidden={true} />
+              Cetak / Simpan PDF
+            </button>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Rincian Setoran (Harga Snapshot)</h2>
+              <span className="text-xs text-[#4b5563] tab-nums">Saldo Aktif: <strong>{formatRupiah(currentUser.saldo)}</strong></span>
+            </div>
+            {myDeposits.length === 0 ? (
+              <p className="p-6 text-sm text-[#4b5563] text-center">Belum ada transaksi setoran.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse min-w-[600px]">
+                  <thead>
+                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                      <th className="py-2.5 px-3 font-semibold">Tanggal</th>
+                      <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Pengelola (20%)</th>
+                      <th className="py-2.5 px-3 font-semibold text-right">Nasabah (80%)</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e1e5e3]">
+                    {myDeposits.map((tx) => (
+                      <tr key={tx.id}>
+                        <td className="py-3 px-3 align-top tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
+                        <td className="py-3 px-3 align-top space-y-1">
+                          {tx.items.map((item, idx) => (
+                            <div key={`${tx.id}-${idx}`}>
+                              <span className="font-medium text-[#0a0a0a]">{item.namaSaatTransaksi}</span>{" "}
+                              <span className="text-[#4b5563] tab-nums">
+                                ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
+                              </span>
+                            </div>
+                          ))}
+                        </td>
+                        <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
+                        <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap text-[#4b5563]">
+                          {formatRupiah(tx.bagianPengelola)}
+                        </td>
+                        <td className="py-3 px-3 align-top text-right font-bold tab-nums whitespace-nowrap text-[#0f766e]">
+                          +{formatRupiah(tx.bagianNasabah)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {myWithdrawals.length > 0 && (
+            <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#e1e5e3]">
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Riwayat Tarik Tunai (Penarikan Penuh)</h2>
+              </div>
+              <ul className="divide-y divide-[#e1e5e3] text-xs">
+                {myWithdrawals.map((w) => (
+                  <li key={w.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-[#0a0a0a]">{w.catatan}</div>
+                      <div className="text-[#4b5563] tab-nums mt-0.5">Diajukan: {formatDateID(w.diajukanPada)}</div>
+                    </div>
+                    <div className="text-right space-y-1 shrink-0">
+                      <div className="font-bold tab-nums">{formatRupiah(w.nominal)}</div>
+                      <WithdrawalStatusBadge status={w.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {myAdjustments.length > 0 && (
+            <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#e1e5e3]">
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Jurnal Penyesuaian</h2>
+              </div>
+              <ul className="divide-y divide-[#e1e5e3] text-xs">
+                {myAdjustments.map((a) => (
+                  <li key={a.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <div className="font-semibold text-[#0a0a0a]">{a.alasan}</div>
+                      <div className="text-[#4b5563] tab-nums mt-0.5">{formatDateID(a.tanggal)}</div>
+                    </div>
+                    <div className="font-bold tab-nums">{a.selisihRupiah > 0 ? `+${formatRupiah(a.selisihRupiah)}` : formatRupiah(a.selisihRupiah)}</div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* Mandatory Footnote */}
+          <footer className="bg-[#f7f9f8] border border-[#e1e5e3] rounded-xl p-4 text-xs leading-relaxed text-[#4b5563] space-y-2">
+            <p className="font-semibold text-[#0a0a0a]">Catatan Rekening Koran:</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>Harga satuan pada setiap baris transaksi adalah harga yang berlaku pada tanggal penimbangan (harga terkunci) dan tidak berubah mengikuti pembaruan harga periode berikutnya.</li>
+              <li>Pembulatan Rupiah penuh hanya dilakukan pada total akhir transaksi dengan pembagian 80% untuk nasabah dan 20% untuk pengelola bank sampah.</li>
+              <li>Rekap acuan mingguan berpatokan pada hari Jumat dengan format Minggu X (update per tanggal dd/mm/yyyy); jika pada suatu minggu tidak ada pembaruan harga, nilai mengikuti penetapan terakhir sebelumnya.</li>
+              <li>Riwayat transaksi bersifat terkunci. Koreksi salah input dilakukan melalui jurnal penyesuaian oleh bendahara, bukan menghapus atau menimpa riwayat lama.</li>
+            </ul>
+            <div className="pt-2 border-t border-[#e1e5e3] flex flex-wrap items-center justify-between gap-2 tab-nums text-[#3a3a3c]">
+              <span>No. Rek: {currentUser.noRekening} | Dicetak: {formatDateTimeID(new Date())}</span>
+              <span>Kode Verifikasi: <strong>{printVerifyCode}</strong></span>
+            </div>
+          </footer>
+        </div>
+      )}
+
+      {/* HARGA ACUAN JUMAT */}
+      {tab === "harga" && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Acuan Harga Mingguan (Patokan Jumat)</h1>
+              <p className="text-xs text-[#4b5563] mt-0.5">{APP_CONFIG.categoryRevisionNote}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="month-pick" className="text-xs font-semibold text-[#4b5563]">Bulan</label>
+              <input
+                id="month-pick"
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+              />
+            </div>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-1">
+                <label htmlFor="cat-pick" className="block text-xs font-semibold text-[#4b5563]">
+                  Lihat Grafik Tangga (Carry-Forward)
+                </label>
+                <select
+                  id="cat-pick"
+                  value={selectedCategoryId}
+                  onChange={(e) => setSelectedCategoryId(e.target.value)}
+                  className="px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                >
+                  {state.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nama} ({formatRupiah(c.hargaPerKg)}/kg)
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <FridayStepChart rows={carryRows} />
+            </div>
+
+            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
+              <table className="w-full text-left text-xs border-collapse min-w-[460px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2.5 px-3 font-semibold">Periode ({selectedCategory?.nama})</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Harga Kotor / kg</th>
+                    <th className="py-2.5 px-3 font-semibold">Status Acuan</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {carryRows.map((row) => (
+                    <tr key={row.fridayISO}>
+                      <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{row.label}</td>
+                      <td className="py-2.5 px-3 text-right font-bold tab-nums">
+                        {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
+                      </td>
+                      <td className="py-2.5 px-3">
+                        {row.hargaPerKg === null ? (
+                          <span className="text-[#4b5563]">Belum ditetapkan</span>
+                        ) : row.isCarryForward ? (
+                          <span className="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+                            Mengikuti minggu sebelumnya
+                          </span>
+                        ) : (
+                          <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+                            Penetapan baru
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar 15 Kategori Saat Ini</h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:gap-px sm:bg-[#e1e5e3]">
+              {state.categories.map((cat) => (
+                <div key={cat.id} className="bg-white px-4 py-3 flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-[#0a0a0a]">{cat.nama}</span>
+                  <span className="font-bold text-[#0f766e] tab-nums shrink-0">{formatRupiah(cat.hargaPerKg)}/kg</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* AKUN */}
+      {tab === "akun" && (
+        <div className="space-y-4">
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h1 className="text-lg font-bold text-[#1a3d4a]">{currentUser.nama}</h1>
+                <p className="text-xs text-[#4b5563] tab-nums mt-0.5">No. Rekening (sementara): {currentUser.noRekening}</p>
+              </div>
+              <AccountStatusBadge status={currentUser.statusAkun} />
+            </div>
+            <div className="p-4 rounded-xl bg-[#f7f9f8] border border-dashed border-[#cbd5e1] flex flex-col items-center justify-center gap-2 text-center">
+              <QrCode className="w-16 h-16 text-[#1a3d4a]" aria-hidden={true} />
+              <p className="text-xs font-semibold text-[#0a0a0a]">[QR Code Rekening Placeholder]</p>
+              <p className="text-xs text-[#4b5563] tab-nums">Kode: {currentUser.noRekening}</p>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* MODAL AJUKAN TARIK TUNAI */}
+      {withdrawModal && (
+        <div
+          className="no-print fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-tarik-title"
+          onKeyDown={(e) => { if (e.key === "Escape") setWithdrawModal(false); }}
+        >
+          <form onSubmit={handleWithdrawSubmit} className="w-full max-w-md bg-white rounded-xl border border-[#e1e5e3] p-5 space-y-4">
+            <h2 id="modal-tarik-title" className="text-base font-bold text-[#1a3d4a]">Ajukan Tarik Tunai Penuh</h2>
+            <p className="text-xs text-[#4b5563] leading-relaxed">
+              Seluruh saldo Anda sebesar <strong className="text-[#0a0a0a] tab-nums">{formatRupiah(currentUser.saldo)}</strong> akan diajukan ke bendahara. Setelah disetujui, saldo Anda menjadi <strong>Rp 0</strong>.
+            </p>
+            <div className="space-y-1.5">
+              <label htmlFor="wd-note" className="block text-xs font-semibold">Catatan untuk Bendahara</label>
+              <textarea
+                id="wd-note"
+                rows={3}
+                value={withdrawNote}
+                onChange={(e) => setWithdrawNote(e.target.value)}
+                placeholder="Contoh: Diambil Jumat depan di pos bank sampah"
+                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setWithdrawModal(false)}
+                className="px-4 py-2.5 rounded-lg border border-[#e1e5e3] text-xs font-semibold min-h-[44px]"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
+              >
+                Kirim Pengajuan
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </AppShell>
+  );
+}

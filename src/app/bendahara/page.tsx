@@ -1,0 +1,955 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Banknote,
+  CalendarDays,
+  CheckCircle2,
+  ClipboardList,
+  LayoutDashboard,
+  Lock,
+  Plus,
+  Users,
+  Wallet,
+} from "lucide-react";
+import { AppShell, type NavItem } from "@/components/AppShell";
+import { FridayStepChart } from "@/components/FridayStepChart";
+import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
+import { APP_CONFIG } from "@/lib/config";
+import {
+  buildMonthlyCarryForward,
+  formatDateID,
+  formatDateTimeID,
+  formatKg,
+  formatRupiah,
+  kgToGram,
+  toISODate,
+} from "@/lib/pricing";
+import { useStore } from "@/lib/store";
+import type { AccountStatus, CashEntry, NasabahType, Role } from "@/lib/types";
+
+export default function BendaharaPage() {
+  const {
+    state,
+    hydrated,
+    currentUser,
+    logout,
+    resetDemoData,
+    createAccount,
+    updateAccountStatus,
+    updateCategoryPrice,
+    approveWithdrawal,
+    rejectWithdrawal,
+    directWithdrawal,
+    createAdjustment,
+    addCashEntry,
+    addCollectorSale,
+  } = useStore();
+  const router = useRouter();
+  const [tab, setTab] = useState("ringkasan");
+  const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+
+  // Price update state
+  const [priceCatId, setPriceCatId] = useState("kardus");
+  const [priceMonth, setPriceMonth] = useState("2026-02");
+  const [newPrice, setNewPrice] = useState("");
+  const [priceDate, setPriceDate] = useState(toISODate(new Date(2026, 1, 27)));
+  const [priceNote, setPriceNote] = useState("");
+
+  // Account management state
+  const [statusFilter, setStatusFilter] = useState<"semua" | AccountStatus>("semua");
+  const [accName, setAccName] = useState("");
+  const [accRole, setAccRole] = useState<Role>("nasabah");
+  const [accType, setAccType] = useState<NasabahType>("perorangan");
+  const [accUsername, setAccUsername] = useState("");
+  const [createdCredential, setCreatedCredential] = useState<{ id: string; password: string } | null>(null);
+  const [statusModalUid, setStatusModalUid] = useState<string | null>(null);
+  const [nextStatus, setNextStatus] = useState<AccountStatus>("nonaktif");
+  const [statusReason, setStatusReason] = useState("");
+
+  // Direct withdrawal state
+  const [wdNasabahId, setWdNasabahId] = useState("");
+  const [wdNote, setWdNote] = useState("");
+
+  // Cash & Collector sale state
+  const [cashType, setCashType] = useState<CashEntry["tipe"]>("laba_pemilahan");
+  const [cashAmount, setCashAmount] = useState("");
+  const [cashNote, setCashNote] = useState("");
+  const [saleBuyer, setSaleBuyer] = useState("");
+  const [saleKg, setSaleKg] = useState("");
+  const [saleValue, setSaleValue] = useState("");
+  const [saleNote, setSaleNote] = useState("");
+
+  // Adjustment journal state
+  const [adjNasabahId, setAdjNasabahId] = useState("");
+  const [adjAmount, setAdjAmount] = useState("");
+  const [adjReason, setAdjReason] = useState("");
+
+  useEffect(() => {
+    if (!hydrated) return;
+    if (!currentUser) {
+      router.replace("/login");
+    } else if (currentUser.mustChangePassword) {
+      router.replace("/ganti-password");
+    } else if (currentUser.role !== "bendahara") {
+      router.replace(`/${currentUser.role}`);
+    }
+  }, [hydrated, currentUser, router]);
+
+  const pendingWithdrawals = useMemo(
+    () => state.withdrawals.filter((w) => w.status === "menunggu"),
+    [state.withdrawals],
+  );
+
+  const navItems: NavItem[] = [
+    { id: "ringkasan", label: "Ringkasan", icon: LayoutDashboard },
+    { id: "tarik", label: "Tarik Tunai", icon: Banknote, badge: pendingWithdrawals.length },
+    { id: "harga", label: "Harga Jumat", icon: CalendarDays },
+    { id: "akun", label: "Nasabah & Akun", icon: Users },
+    { id: "kas", label: "Kas & Jual", icon: Wallet },
+    { id: "audit", label: "Koreksi & Log", icon: ClipboardList },
+  ];
+
+  const nasabahList = useMemo(() => state.users.filter((u) => u.role === "nasabah"), [state.users]);
+  const activeNasabahCount = nasabahList.filter((u) => u.statusAkun === "aktif").length;
+  const totalNasabahSaldo = nasabahList.reduce((acc, u) => acc + u.saldo, 0);
+  const totalBeratGram = state.deposits.reduce(
+    (acc, tx) => acc + tx.items.reduce((s, i) => s + i.beratGram, 0),
+    0,
+  );
+  const totalKasMasuk = state.cashEntries
+    .filter((k) => k.tipe === "masuk_20" || k.tipe === "laba_pemilahan")
+    .reduce((acc, k) => acc + k.nominal, 0);
+  const totalKasKeluar = state.cashEntries
+    .filter((k) => k.tipe === "pengeluaran")
+    .reduce((acc, k) => acc + k.nominal, 0);
+  const saldoKasPengelola = totalKasMasuk - totalKasKeluar;
+
+  const filteredUsers = useMemo(
+    () =>
+      state.users.filter((u) =>
+        statusFilter === "semua" ? true : u.statusAkun === statusFilter,
+      ),
+    [state.users, statusFilter],
+  );
+
+  const [yNum, mNum] = priceMonth.split("-").map(Number);
+  const carryRows = useMemo(
+    () => buildMonthlyCarryForward(priceCatId, state.priceHistory, yNum, mNum - 1),
+    [priceCatId, state.priceHistory, yNum, mNum],
+  );
+
+  if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
+    return (
+      <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4]">
+        <p className="text-sm text-[#4b5563]">Memuat panel bendahara...</p>
+      </main>
+    );
+  }
+
+  return (
+    <AppShell
+      user={currentUser}
+      subtitle="Panel Bendahara"
+      navItems={navItems}
+      activeTab={tab}
+      onTabChange={setTab}
+      onLogout={() => { logout(); router.replace("/login"); }}
+      onResetDemo={() => { resetDemoData(); router.replace("/login"); }}
+    >
+      {feedback && (
+        <div
+          role="status"
+          className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+            feedback.ok
+              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+              : "bg-rose-50 border-rose-200 text-rose-800"
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
+            {feedback.message}
+          </span>
+          <button type="button" onClick={() => setFeedback(null)} className="font-semibold underline">
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {/* RINGKASAN */}
+      {tab === "ringkasan" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Ringkasan Operasional</h1>
+            <p className="text-xs text-[#4b5563]">{APP_CONFIG.institutionName} · Prototype Data</p>
+          </div>
+
+          <section className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+            <div className="lg:col-span-2 hero-civic rounded-xl p-5 flex flex-col justify-between gap-3">
+              <div>
+                <p className="text-xs opacity-90">Total Tabungan Nasabah (Bagian 80%)</p>
+                <div className="text-3xl font-bold tab-nums tracking-tight mt-1">{formatRupiah(totalNasabahSaldo)}</div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
+                <span className="text-[#b7ebd9]">{activeNasabahCount} nasabah aktif dari {nasabahList.length} data demo</span>
+                <span className="tab-nums font-medium">Total berat: {formatKg(totalBeratGram)}</span>
+              </div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-5 flex flex-col justify-between gap-3">
+              <div>
+                <p className="text-xs text-[#4b5563]">Saldo Kas Pengelola (20% + Laba - Keluar)</p>
+                <div className="text-2xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(saldoKasPengelola)}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab("tarik")}
+                className="w-full py-2 px-3 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold flex items-center justify-between min-h-[40px]"
+              >
+                <span>Antrean Tarik Tunai</span>
+                <span className={`px-2 py-0.5 rounded ${pendingWithdrawals.length > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>
+                  {pendingWithdrawals.length} Menunggu
+                </span>
+              </button>
+            </div>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Transaksi Setoran Terbaru</h2>
+              <span className="inline-flex items-center gap-1 text-xs text-[#4b5563]">
+                <Lock className="w-3 h-3" aria-hidden={true} />
+                Append-only
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[560px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2.5 px-3 font-semibold">Tanggal</th>
+                    <th className="py-2.5 px-3 font-semibold">Nasabah</th>
+                    <th className="py-2.5 px-3 font-semibold">Item</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Nasabah 80%</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Pengelola 20%</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {state.deposits.map((tx) => {
+                    const n = state.users.find((u) => u.uid === tx.nasabahId);
+                    return (
+                      <tr key={tx.id}>
+                        <td className="py-2.5 px-3 tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
+                        <td className="py-2.5 px-3">
+                          <div className="font-semibold text-[#0a0a0a]">{n?.nama ?? "-"}</div>
+                          <div className="text-[#4b5563] font-mono tab-nums">{n?.noRekening}</div>
+                        </td>
+                        <td className="py-2.5 px-3 text-[#4b5563]">
+                          {tx.items.map((i) => `${i.namaSaatTransaksi} ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)})`).join(", ")}
+                        </td>
+                        <td className="py-2.5 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
+                        <td className="py-2.5 px-3 text-right font-semibold text-[#0f766e] tab-nums whitespace-nowrap">{formatRupiah(tx.bagianNasabah)}</td>
+                        <td className="py-2.5 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(tx.bagianPengelola)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* TARIK TUNAI (2 PINTU MASUK) */}
+      {tab === "tarik" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Persetujuan &amp; Tarik Tunai Penuh</h1>
+            <p className="text-xs text-[#4b5563]">Setiap tarik tunai yang disetujui otomatis menarik seluruh saldo nasabah menjadi Rp 0.</p>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1a3d4a]">Antrean Pengajuan Nasabah ({pendingWithdrawals.length})</h2>
+            {pendingWithdrawals.length === 0 ? (
+              <p className="text-xs text-[#4b5563] py-2">Tidak ada pengajuan tarik tunai yang menunggu.</p>
+            ) : (
+              <ul className="divide-y divide-[#e1e5e3]">
+                {pendingWithdrawals.map((w) => {
+                  const n = state.users.find((u) => u.uid === w.nasabahId);
+                  return (
+                    <li key={w.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="text-sm font-bold text-[#0a0a0a]">
+                          {n?.nama} <span className="font-mono font-normal text-[#4b5563]">({n?.noRekening})</span>
+                        </div>
+                        <div className="text-[#4b5563] mt-0.5">{w.catatan}</div>
+                        <div className="text-[#4b5563] tab-nums mt-0.5">Diajukan: {formatDateTimeID(w.diajukanPada)}</div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        <span className="text-sm font-bold tab-nums text-[#1a3d4a] mr-1">{formatRupiah(n?.saldo ?? w.nominal)}</span>
+                        <button
+                          type="button"
+                          onClick={() => setFeedback(approveWithdrawal(w.id))}
+                          className="px-3 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold min-h-[40px]"
+                        >
+                          Setujui (Saldo → 0)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFeedback(rejectWithdrawal(w.id, "Dibatalkan bendahara"))}
+                          className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold min-h-[40px]"
+                        >
+                          Tolak
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1a3d4a]">Proses Langsung (Lapor WA / Tatap Muka)</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const res = directWithdrawal(wdNasabahId, wdNote);
+                setFeedback(res);
+                if (res.ok) { setWdNasabahId(""); setWdNote(""); }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
+            >
+              <div className="space-y-1">
+                <label htmlFor="wd-direct" className="block text-xs font-semibold">Nasabah bersaldo &gt; 0</label>
+                <select
+                  id="wd-direct"
+                  value={wdNasabahId}
+                  onChange={(e) => setWdNasabahId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  required
+                >
+                  <option value="">-- Pilih nasabah --</option>
+                  {nasabahList.filter((n) => n.saldo > 0).map((n) => (
+                    <option key={n.uid} value={n.uid}>
+                      {n.nama} ({formatRupiah(n.saldo)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="wd-direct-note" className="block text-xs font-semibold">Keterangan</label>
+                <input
+                  id="wd-direct-note"
+                  type="text"
+                  value={wdNote}
+                  onChange={(e) => setWdNote(e.target.value)}
+                  placeholder="Contoh: Diambil tunai di pos DLH"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-lg bg-[#1a3d4a] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]"
+              >
+                Cairkan Penuh (Saldo → 0)
+              </button>
+            </form>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Riwayat Semua Tarik Tunai</h2>
+            </div>
+            <ul className="divide-y divide-[#e1e5e3] text-xs">
+              {state.withdrawals.map((w) => {
+                const n = state.users.find((u) => u.uid === w.nasabahId);
+                return (
+                  <li key={w.id} className="px-4 py-3 flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-semibold text-[#0a0a0a]">{n?.nama ?? "-"} ({w.sumber})</div>
+                      <div className="text-[#4b5563]">{w.catatan}</div>
+                    </div>
+                    <div className="text-right space-y-1 shrink-0">
+                      <div className="font-bold tab-nums">{formatRupiah(w.nominal)}</div>
+                      <WithdrawalStatusBadge status={w.status} />
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
+      )}
+
+      {/* HARGA JUMAT */}
+      {tab === "harga" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Kelola Harga &amp; Acuan Jumat</h1>
+            <p className="text-xs text-[#4b5563]">{APP_CONFIG.categoryRevisionNote}</p>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1a3d4a]">Update Harga Barang Bekas (Transaksi Lama Tetap Aman)</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const res = updateCategoryPrice(priceCatId, Number.parseInt(newPrice, 10), priceDate, priceNote);
+                setFeedback(res);
+                if (res.ok) { setNewPrice(""); setPriceNote(""); }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+            >
+              <div className="space-y-1">
+                <label htmlFor="p-cat" className="block text-xs font-semibold">Kategori</label>
+                <select
+                  id="p-cat"
+                  value={priceCatId}
+                  onChange={(e) => setPriceCatId(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                >
+                  {state.categories.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nama} ({formatRupiah(c.hargaPerKg)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="p-val" className="block text-xs font-semibold">Harga Baru (Rp/kg)</label>
+                <input
+                  id="p-val"
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                  placeholder="Contoh: 1900"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="p-date" className="block text-xs font-semibold">Tanggal Update</label>
+                <input
+                  id="p-date"
+                  type="date"
+                  value={priceDate}
+                  onChange={(e) => setPriceDate(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  required
+                />
+              </div>
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
+              >
+                Simpan Harga Baru
+              </button>
+            </form>
+            <div className="space-y-1">
+              <label htmlFor="p-note" className="block text-xs font-semibold">Catatan Perubahan (Opsional)</label>
+              <input
+                id="p-note"
+                type="text"
+                value={priceNote}
+                onChange={(e) => setPriceNote(e.target.value)}
+                placeholder="Contoh: Penyesuaian harga pengepul Jumat ini"
+                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[40px]"
+              />
+            </div>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Grafik Carry-Forward Bulanan</h2>
+                <p className="text-xs text-[#4b5563]">Minggu tanpa update otomatis mengikuti penetapan terakhir sebelumnya.</p>
+              </div>
+              <input
+                type="month"
+                aria-label="Pilih bulan rekap harga"
+                value={priceMonth}
+                onChange={(e) => setPriceMonth(e.target.value)}
+                className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+              />
+            </div>
+            <FridayStepChart rows={carryRows} />
+            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
+              <table className="w-full text-left text-xs border-collapse min-w-[420px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2 px-3 font-semibold">Periode</th>
+                    <th className="py-2 px-3 font-semibold text-right">Harga / kg</th>
+                    <th className="py-2 px-3 font-semibold">Sumber</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {carryRows.map((row) => (
+                    <tr key={row.fridayISO}>
+                      <td className="py-2 px-3 font-medium">{row.label}</td>
+                      <td className="py-2 px-3 text-right font-bold tab-nums">
+                        {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
+                      </td>
+                      <td className="py-2 px-3 text-[#4b5563]">
+                        {row.hargaPerKg === null ? "Belum ada data" : row.isCarryForward ? "Carry-forward" : "Penetapan baru"}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* NASABAH & AKUN */}
+      {tab === "akun" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Kelola Nasabah &amp; Akun</h1>
+            <p className="text-xs text-[#4b5563]">Tidak ada pendaftaran mandiri. Admin membuat akun dan mengelola status akun (aktif, nonaktif, arsip).</p>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Akun Baru</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const res = createAccount({
+                  nama: accName,
+                  role: accRole,
+                  tipeNasabah: accType,
+                  username: accUsername,
+                });
+                setFeedback(res);
+                if (res.ok && res.accountNumber && res.tempPassword) {
+                  setCreatedCredential({ id: res.accountNumber, password: res.tempPassword });
+                  setAccName("");
+                  setAccUsername("");
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end"
+            >
+              <div className="space-y-1">
+                <label htmlFor="acc-name" className="block text-xs font-semibold">Nama Lengkap / Unit</label>
+                <input
+                  id="acc-name"
+                  type="text"
+                  value={accName}
+                  onChange={(e) => setAccName(e.target.value)}
+                  placeholder="Contoh: Dwi Lestari"
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  required
+                />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="acc-role" className="block text-xs font-semibold">Role</label>
+                <select
+                  id="acc-role"
+                  value={accRole}
+                  onChange={(e) => setAccRole(e.target.value as Role)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                >
+                  <option value="nasabah">Nasabah</option>
+                  <option value="petugas">Petugas Timbang</option>
+                  <option value="bendahara">Bendahara</option>
+                </select>
+              </div>
+              {accRole === "nasabah" ? (
+                <div className="space-y-1">
+                  <label htmlFor="acc-type" className="block text-xs font-semibold">Tipe Nasabah</label>
+                  <select
+                    id="acc-type"
+                    value={accType}
+                    onChange={(e) => setAccType(e.target.value as NasabahType)}
+                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  >
+                    <option value="perorangan">Perorangan</option>
+                    <option value="unit">Unit / Bidang</option>
+                  </select>
+                </div>
+              ) : (
+                <div className="space-y-1">
+                  <label htmlFor="acc-user" className="block text-xs font-semibold">Username</label>
+                  <input
+                    id="acc-user"
+                    type="text"
+                    value={accUsername}
+                    onChange={(e) => setAccUsername(e.target.value)}
+                    placeholder="Contoh: petugas02"
+                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                    required
+                  />
+                </div>
+              )}
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
+              >
+                <Plus className="w-4 h-4" aria-hidden={true} />
+                Buat Akun
+              </button>
+            </form>
+
+            {createdCredential && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                <p className="font-bold">Kredensial Sementara (tampil sekali):</p>
+                <p className="tab-nums">
+                  ID Login: <strong>{createdCredential.id}</strong> | Password Awal: <strong>{createdCredential.password}</strong>
+                </p>
+                <p>Wajib diganti saat login pertama.</p>
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar Akun ({filteredUsers.length})</h2>
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {(["semua", "aktif", "nonaktif", "arsip"] as const).map((st) => (
+                  <button
+                    key={st}
+                    type="button"
+                    onClick={() => setStatusFilter(st)}
+                    className={`px-2.5 py-1.5 rounded-md font-medium capitalize min-h-[36px] ${
+                      statusFilter === st ? "bg-[#e6f4f1] text-[#0f766e] font-semibold" : "bg-[#f7f9f8] text-[#4b5563]"
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[540px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2.5 px-3 font-semibold">Nama</th>
+                    <th className="py-2.5 px-3 font-semibold">ID Login</th>
+                    <th className="py-2.5 px-3 font-semibold">Role</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Saldo</th>
+                    <th className="py-2.5 px-3 font-semibold">Status</th>
+                    <th className="py-2.5 px-3 font-semibold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {filteredUsers.map((u) => (
+                    <tr key={u.uid}>
+                      <td className="py-2.5 px-3">
+                        <div className="font-semibold text-[#0a0a0a]">{u.nama}</div>
+                        {u.statusAlasan && <div className="text-[#4b5563]">{u.statusAlasan}</div>}
+                      </td>
+                      <td className="py-2.5 px-3 font-mono tab-nums">{u.noRekening ?? `@${u.username}`}</td>
+                      <td className="py-2.5 px-3 capitalize">{u.role}</td>
+                      <td className="py-2.5 px-3 text-right font-semibold tab-nums">{u.role === "nasabah" ? formatRupiah(u.saldo) : "-"}</td>
+                      <td className="py-2.5 px-3"><AccountStatusBadge status={u.statusAkun} /></td>
+                      <td className="py-2.5 px-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStatusModalUid(u.uid);
+                            setNextStatus(u.statusAkun === "aktif" ? "nonaktif" : "aktif");
+                            setStatusReason("");
+                          }}
+                          className="px-2.5 py-1.5 rounded-md border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[36px]"
+                        >
+                          Ubah Status
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {/* KAS PENGELOLA & PENJUALAN PENGEPUL */}
+      {tab === "kas" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Kas Pengelola &amp; Penjualan Pengepul</h1>
+            <p className="text-xs text-[#4b5563]">Menggantikan sheet PENGELOLA (20% + laba pemilahan - pengeluaran) dan sheet JUAL.</p>
+          </div>
+
+          <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Total Masuk (20% + Laba)</div>
+              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(totalKasMasuk)}</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Total Pengeluaran</div>
+              <div className="text-xl font-bold tab-nums text-[#9a3412] mt-1">{formatRupiah(totalKasKeluar)}</div>
+            </div>
+            <div className="hero-civic rounded-xl p-4">
+              <div className="text-xs opacity-90">Saldo Kas Pengelola</div>
+              <div className="text-xl font-bold tab-nums mt-1">{formatRupiah(saldoKasPengelola)}</div>
+            </div>
+          </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Laba Pemilahan / Pengeluaran</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const res = addCashEntry(cashType, Number.parseInt(cashAmount, 10), cashNote);
+                  setFeedback(res);
+                  if (res.ok) { setCashAmount(""); setCashNote(""); }
+                }}
+                className="space-y-3"
+              >
+                <select
+                  aria-label="Jenis arus kas"
+                  value={cashType}
+                  onChange={(e) => setCashType(e.target.value as CashEntry["tipe"])}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                >
+                  <option value="laba_pemilahan">Pendapatan Laba Pemilahan (+)</option>
+                  <option value="pengeluaran">Pengeluaran Operasional (-)</option>
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Nominal (Rp)"
+                  value={cashAmount}
+                  onChange={(e) => setCashAmount(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                  required
+                />
+                <input
+                  type="text"
+                  placeholder="Keterangan"
+                  value={cashNote}
+                  onChange={(e) => setCashNote(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  required
+                />
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]">
+                  Simpan Catatan Kas
+                </button>
+              </form>
+            </section>
+
+            <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Penjualan ke Pengepul (JUAL)</h2>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const g = kgToGram(Number.parseFloat(saleKg.replace(",", ".")) || 0);
+                  const res = addCollectorSale(saleBuyer, g, Number.parseInt(saleValue, 10), saleNote);
+                  setFeedback(res);
+                  if (res.ok) { setSaleBuyer(""); setSaleKg(""); setSaleValue(""); setSaleNote(""); }
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="text"
+                  placeholder="Nama pengepul / lapak"
+                  value={saleBuyer}
+                  onChange={(e) => setSaleBuyer(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  required
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="Total berat (kg)"
+                    value={saleKg}
+                    onChange={(e) => setSaleKg(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                    required
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    placeholder="Nilai jual (Rp)"
+                    value={saleValue}
+                    onChange={(e) => setSaleValue(e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                    required
+                  />
+                </div>
+                <input
+                  type="text"
+                  placeholder="Keterangan singkat"
+                  value={saleNote}
+                  onChange={(e) => setSaleNote(e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                />
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#1a3d4a] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]">
+                  Simpan Penjualan Pengepul
+                </button>
+              </form>
+            </section>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Buku Kas Pengelola</h2>
+            </div>
+            <ul className="divide-y divide-[#e1e5e3] text-xs">
+              {state.cashEntries.map((k) => (
+                <li key={k.id} className="px-4 py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-[#0a0a0a]">{k.keterangan}</div>
+                    <div className="text-[#4b5563] tab-nums">{formatDateID(k.tanggal)} · {k.tipe}</div>
+                  </div>
+                  <span className={`font-bold tab-nums ${k.tipe === "pengeluaran" ? "text-[#9a3412]" : "text-[#0f766e]"}`}>
+                    {k.tipe === "pengeluaran" ? `-${formatRupiah(k.nominal)}` : `+${formatRupiah(k.nominal)}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap Penjualan ke Pengepul</h2>
+            </div>
+            <ul className="divide-y divide-[#e1e5e3] text-xs">
+              {state.collectorSales.map((s) => (
+                <li key={s.id} className="px-4 py-3 flex items-center justify-between gap-2">
+                  <div>
+                    <div className="font-semibold text-[#0a0a0a]">{s.pengepul}</div>
+                    <div className="text-[#4b5563] tab-nums">{formatDateID(s.tanggal)} · {formatKg(s.totalBeratGram)} · {s.keterangan}</div>
+                  </div>
+                  <span className="font-bold tab-nums text-[#1a3d4a]">{formatRupiah(s.totalNilaiJual)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+
+      {/* KOREKSI & AUDIT LOG */}
+      {tab === "audit" && (
+        <div className="space-y-4">
+          <div>
+            <h1 className="text-lg font-bold text-[#1a3d4a]">Jurnal Koreksi &amp; Audit Logs</h1>
+            <p className="text-xs text-[#4b5563]">Transaksi lama tidak boleh diedit/dihapus. Perbaikan dilakukan lewat jurnal penyesuaian.</p>
+          </div>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Jurnal Penyesuaian</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const res = createAdjustment(adjNasabahId, Number.parseInt(adjAmount, 10), adjReason);
+                setFeedback(res);
+                if (res.ok) { setAdjNasabahId(""); setAdjAmount(""); setAdjReason(""); }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+            >
+              <select
+                aria-label="Pilih nasabah koreksi"
+                value={adjNasabahId}
+                onChange={(e) => setAdjNasabahId(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                required
+              >
+                <option value="">-- Nasabah --</option>
+                {nasabahList.map((n) => (
+                  <option key={n.uid} value={n.uid}>{n.nama}</option>
+                ))}
+              </select>
+              <input
+                type="number"
+                step="1"
+                placeholder="Selisih (+/- Rp)"
+                value={adjAmount}
+                onChange={(e) => setAdjAmount(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Alasan wajib"
+                value={adjReason}
+                onChange={(e) => setAdjReason(e.target.value)}
+                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                required
+              />
+              <button type="submit" className="px-4 py-2.5 rounded-lg bg-[#1a3d4a] text-white text-xs font-semibold min-h-[44px]">
+                Simpan Koreksi
+              </button>
+            </form>
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Audit Logs ({state.auditLogs.length})</h2>
+            </div>
+            <ul className="divide-y divide-[#e1e5e3] text-xs">
+              {state.auditLogs.map((log) => (
+                <li key={log.id} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <div>
+                    <span className="font-mono font-semibold text-[#0f766e]">{log.action}</span>
+                    <span className="text-[#4b5563] ml-1">({log.actorRole})</span>
+                    <div className="text-[#0a0a0a] mt-0.5">{log.summary}</div>
+                  </div>
+                  <span className="text-[#4b5563] tab-nums shrink-0">{formatDateTimeID(log.timestamp)}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
+
+      {/* MODAL UBAH STATUS AKUN */}
+      {statusModalUid && (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-status-title"
+          onKeyDown={(e) => { if (e.key === "Escape") setStatusModalUid(null); }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const res = updateAccountStatus(statusModalUid, nextStatus, statusReason);
+              setFeedback(res);
+              if (res.ok) setStatusModalUid(null);
+            }}
+            className="w-full max-w-md bg-white rounded-xl border border-[#e1e5e3] p-5 space-y-4"
+          >
+            <h2 id="modal-status-title" className="text-base font-bold text-[#1a3d4a]">Ubah Status Akun</h2>
+            <select
+              aria-label="Pilih status baru"
+              value={nextStatus}
+              onChange={(e) => setNextStatus(e.target.value as AccountStatus)}
+              className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+            >
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+              <option value="arsip">Arsip (saldo harus Rp 0)</option>
+            </select>
+            <textarea
+              rows={2}
+              value={statusReason}
+              onChange={(e) => setStatusReason(e.target.value)}
+              placeholder="Alasan perubahan status (wajib untuk nonaktif/arsip)"
+              className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg"
+            />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setStatusModalUid(null)} className="px-4 py-2 rounded-lg border border-[#e1e5e3] text-xs font-semibold min-h-[40px]">
+                Batal
+              </button>
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0f766e] text-white text-xs font-semibold min-h-[40px]">
+                Simpan Status
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </AppShell>
+  );
+}
