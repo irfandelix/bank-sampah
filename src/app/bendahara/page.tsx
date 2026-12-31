@@ -151,12 +151,12 @@ export default function BendaharaPage() {
   );
 
   const navItems: NavItem[] = [
-    { id: "ringkasan", label: "Ringkasan", icon: LayoutDashboard },
-    { id: "tarik", label: "Tarik Tunai", icon: Banknote, badge: pendingWithdrawals.length },
-    { id: "harga", label: "Harga Jumat", icon: CalendarDays },
+    { id: "ringkasan", label: "Ringkasan", shortLabel: "Home", icon: LayoutDashboard },
+    { id: "tarik", label: "Tarik Tunai", shortLabel: "Tarik", icon: Banknote, badge: pendingWithdrawals.length },
+    { id: "harga", label: "Harga Jumat", shortLabel: "Harga", icon: CalendarDays },
+    { id: "rekap", label: "Rekap & Cetak", shortLabel: "Rekap", icon: Printer },
     { id: "akun", label: "Nasabah & Akun", icon: Users },
     { id: "kas", label: "Kas & Jual", icon: Wallet },
-    { id: "rekap", label: "Rekap & Cetak", icon: Printer },
     { id: "audit", label: "Koreksi & Log", icon: ClipboardList },
   ];
 
