@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function hasUser() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function userData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function isActive() {
+      return hasUser() && userData().statusAkun == 'aktif';
+    }
+    function role() {
+      return isActive() ? userData().role : null;
+    }
+    function isBendahara() {
+      return role() == 'bendahara';
+    }
+    function isStaff() {
+      return role() in ['bendahara', 'petugas'];
+    }
+
+    // Server-only collections (Admin SDK)
+    match /auth_aliases/{id} { allow read, write: if false; }
+    match /counters/{id} { allow read, write: if false; }
+
+    // User profile & balance: read own or bendahara; all writes via Admin SDK
+    match /users/{uid} {
+      allow read: if isActive() && (request.auth.uid == uid || isBendahara());
+      allow create, update, delete: if false;
+    }
+
+    // Master categories & price history: read for active users; writes via Admin SDK
+    match /kategori_sampah/{id} {
+      allow read: if isActive();
+      allow create, update, delete: if false;
+    }
+    match /riwayat_harga/{id} {
+      allow read: if isActive();
+      allow create, update, delete: if false;
+    }
+
+    // Append-only transactions: reads scoped by role/ownership; writes via Admin SDK
+    match /transaksi_setor/{id} {
+      allow read: if isActive() && (isStaff() || resource.data.nasabahId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+    match /tarik_tunai/{id} {
+      allow read: if isActive() && (isBendahara() || resource.data.nasabahId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+    match /jurnal_penyesuaian/{id} {
+      allow read: if isActive() && (isBendahara() || resource.data.nasabahId == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Bendahara-only finance & immutable audit logs
+    match /buku_kas/{id} {
+      allow read: if isBendahara();
+      allow create, update, delete: if false;
+    }
+    match /jual_pengepul/{id} {
+      allow read: if isBendahara();
+      allow create, update, delete: if false;
+    }
+    match /audit_logs/{id} {
+      allow read: if isBendahara();
+      allow create, update, delete: if false;
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
