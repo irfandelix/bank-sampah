@@ -82,8 +82,8 @@ export default function PetugasPage() {
 
   if (!hydrated || !currentUser || currentUser.role !== "petugas") {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4]">
-        <p className="text-sm text-[#4b5563]">Memuat halaman petugas...</p>
+      <main className="min-h-screen flex items-center justify-center bg-[#f6f8f4]">
+        <p className="text-sm text-[#525e4c]">Memuat halaman petugas...</p>
       </main>
     );
   }
@@ -193,12 +193,12 @@ export default function PetugasPage() {
       {tab === "input" && (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Input Setoran Sampah</h1>
-            <p className="text-xs text-[#4b5563]">Hanya menampilkan nasabah berstatus aktif. Harga otomatis dikunci saat disimpan.</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Input Setoran Sampah</h1>
+            <p className="text-xs text-[#525e4c]">Hanya menampilkan nasabah berstatus aktif. Harga otomatis dikunci saat disimpan.</p>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">1. Pilih Nasabah Aktif</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">1. Pilih Nasabah Aktif</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="cari-nasabah" className="block text-xs font-semibold">Cari Nama / No. Rekening</label>
@@ -208,7 +208,7 @@ export default function PetugasPage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Contoh: Budi atau 172026001"
-                  className="w-full px-3 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2.5 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 />
               </div>
               <div className="space-y-1">
@@ -217,7 +217,7 @@ export default function PetugasPage() {
                   id="pilih-nasabah"
                   value={nasabahId}
                   onChange={(e) => setNasabahId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full px-3 py-2.5 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                   required
                 >
                   <option value="">-- Pilih nasabah aktif --</option>
@@ -231,13 +231,13 @@ export default function PetugasPage() {
             </div>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">2. Rincian Timbangan (kg desimal)</h2>
+              <h2 className="text-sm font-bold text-[#1f3318]">2. Rincian Timbangan (kg desimal)</h2>
               <button
                 type="button"
                 onClick={addRow}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#0f766e] text-[#0f766e] text-xs font-semibold hover:bg-[#e6f4f1] min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#487126] text-[#487126] text-xs font-semibold hover:bg-[#ecf3e5] min-h-[40px]"
               >
                 <Plus className="w-3.5 h-3.5" aria-hidden={true} />
                 Tambah Item
@@ -250,9 +250,9 @@ export default function PetugasPage() {
                 const kgVal = Number.parseFloat(row.beratKg.replace(",", ".")) || 0;
                 const lineExact = cat ? kgVal * cat.hargaPerKg : 0;
                 return (
-                  <div key={row.rowId} className="p-3 rounded-lg bg-[#f7f9f8] border border-[#e1e5e3] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                  <div key={row.rowId} className="p-3 rounded-lg bg-[#f1f5ec] border border-[#e1e7db] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                     <div className="sm:col-span-6 space-y-1">
-                      <label htmlFor={`cat-${row.rowId}`} className="block text-xs font-semibold text-[#4b5563]">
+                      <label htmlFor={`cat-${row.rowId}`} className="block text-xs font-semibold text-[#525e4c]">
                         Jenis Sampah #{idx + 1}
                       </label>
                       <select
@@ -263,7 +263,7 @@ export default function PetugasPage() {
                             prev.map((r) => (r.rowId === row.rowId ? { ...r, sampahId: e.target.value } : r)),
                           )
                         }
-                        className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                        className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                       >
                         {state.categories.map((c) => (
                           <option key={c.id} value={c.id}>
@@ -273,7 +273,7 @@ export default function PetugasPage() {
                       </select>
                     </div>
                     <div className="sm:col-span-3 space-y-1">
-                      <label htmlFor={`kg-${row.rowId}`} className="block text-xs font-semibold text-[#4b5563]">
+                      <label htmlFor={`kg-${row.rowId}`} className="block text-xs font-semibold text-[#525e4c]">
                         Berat (kg)
                       </label>
                       <input
@@ -289,13 +289,13 @@ export default function PetugasPage() {
                             prev.map((r) => (r.rowId === row.rowId ? { ...r, beratKg: e.target.value } : r)),
                           )
                         }
-                        className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px] tab-nums"
+                        className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px] tab-nums"
                         required
                       />
                     </div>
                     <div className="sm:col-span-2 text-right pb-2">
-                      <div className="text-xs text-[#4b5563]">Subtotal presisi</div>
-                      <div className="text-sm font-semibold tab-nums text-[#0a0a0a]">{formatRupiahExact(lineExact)}</div>
+                      <div className="text-xs text-[#525e4c]">Subtotal presisi</div>
+                      <div className="text-sm font-semibold tab-nums text-[#171d14]">{formatRupiahExact(lineExact)}</div>
                     </div>
                     <div className="sm:col-span-1 flex justify-end">
                       <button
@@ -303,7 +303,7 @@ export default function PetugasPage() {
                         onClick={() => removeRow(row.rowId)}
                         disabled={rows.length === 1}
                         aria-label={`Hapus item ${idx + 1}`}
-                        className="p-2.5 rounded-lg border border-[#e1e5e3] text-[#4b5563] hover:text-rose-700 hover:border-rose-200 disabled:opacity-40 min-h-[44px] min-w-[44px] flex items-center justify-center"
+                        className="p-2.5 rounded-lg border border-[#e1e7db] text-[#525e4c] hover:text-rose-700 hover:border-rose-200 disabled:opacity-40 min-h-[44px] min-w-[44px] flex items-center justify-center"
                       >
                         <Trash2 className="w-4 h-4" aria-hidden={true} />
                       </button>
@@ -323,18 +323,18 @@ export default function PetugasPage() {
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/15">
               <div>
-                <div className="text-xs text-[#b7ebd9]">Masuk Tabungan Nasabah</div>
+                <div className="text-xs text-[#d7e6c8]">Masuk Tabungan Nasabah</div>
                 <div className="text-2xl font-bold tab-nums">{formatRupiah(preview.bagianNasabah)}</div>
               </div>
               <div className="text-right">
-                <div className="text-xs text-[#b7ebd9]">Dana Pengelolaan</div>
+                <div className="text-xs text-[#d7e6c8]">Dana Pengelolaan</div>
                 <div className="text-xl font-bold tab-nums">{formatRupiah(preview.bagianPengelola)}</div>
               </div>
             </div>
             <button
               type="submit"
               disabled={!nasabahId || preview.totalKotor <= 0}
-              className="w-full py-3 px-4 rounded-lg bg-white text-[#1a3d4a] hover:bg-[#f0f7f4] disabled:bg-white/40 disabled:text-white/70 text-sm font-bold min-h-[48px] flex items-center justify-center gap-2 transition-colors"
+              className="w-full py-3 px-4 rounded-lg bg-white text-[#1f3318] hover:bg-[#f0f7f4] disabled:bg-white/40 disabled:text-white/70 text-sm font-bold min-h-[48px] flex items-center justify-center gap-2 transition-colors"
             >
               <Lock className="w-4 h-4" aria-hidden={true} />
               Simpan &amp; Kunci Setoran
@@ -346,30 +346,30 @@ export default function PetugasPage() {
       {tab === "riwayat" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Riwayat Input Setoran (Baca-Saja)</h1>
-            <p className="text-xs text-[#4b5563]">Transaksi yang sudah tersimpan tidak dapat diubah atau dihapus petugas.</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Riwayat Input Setoran (Baca-Saja)</h1>
+            <p className="text-xs text-[#525e4c]">Transaksi yang sudah tersimpan tidak dapat diubah atau dihapus petugas.</p>
           </div>
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
             {recentByMe.length === 0 ? (
-              <p className="p-6 text-sm text-[#4b5563] text-center">Belum ada setoran yang dicatat.</p>
+              <p className="p-6 text-sm text-[#525e4c] text-center">Belum ada setoran yang dicatat.</p>
             ) : (
-              <ul className="divide-y divide-[#e1e5e3]">
+              <ul className="divide-y divide-[#e1e7db]">
                 {recentByMe.map((tx) => {
                   const nasabah = state.users.find((u) => u.uid === tx.nasabahId);
                   return (
                     <li key={tx.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                       <div className="space-y-0.5">
-                        <div className="text-sm font-bold text-[#0a0a0a]">
-                          {nasabah?.nama ?? "Nasabah"} <span className="font-mono font-normal text-[#4b5563]">({nasabah?.noRekening})</span>
+                        <div className="text-sm font-bold text-[#171d14]">
+                          {nasabah?.nama ?? "Nasabah"} <span className="font-mono font-normal text-[#525e4c]">({nasabah?.noRekening})</span>
                         </div>
-                        <div className="text-[#4b5563]">
+                        <div className="text-[#525e4c]">
                           {tx.items.map((i) => `${i.namaSaatTransaksi} ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)})`).join(" · ")}
                         </div>
-                        <div className="text-[#4b5563] tab-nums">{formatDateTimeID(tx.tanggal)}</div>
+                        <div className="text-[#525e4c] tab-nums">{formatDateTimeID(tx.tanggal)}</div>
                       </div>
                       <div className="sm:text-right shrink-0 space-y-0.5">
-                        <div className="text-sm font-bold text-[#0f766e] tab-nums">+{formatRupiah(tx.bagianNasabah)}</div>
-                        <div className="text-[#4b5563] tab-nums">Kotor: {formatRupiah(tx.totalKotor)}</div>
+                        <div className="text-sm font-bold text-[#487126] tab-nums">+{formatRupiah(tx.bagianNasabah)}</div>
+                        <div className="text-[#525e4c] tab-nums">Kotor: {formatRupiah(tx.totalKotor)}</div>
                       </div>
                     </li>
                   );

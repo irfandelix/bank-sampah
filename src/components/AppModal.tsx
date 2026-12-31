@@ -11,15 +11,15 @@ const VARIANT_META: Record<
 > = {
   info: {
     icon: Info,
-    bg: "bg-teal-50 border-teal-200",
-    text: "text-teal-800",
-    btn: "bg-[#0f766e] hover:bg-[#0d645d] text-white",
+    bg: "bg-[#ecf3e5] border-[#cddbc0]",
+    text: "text-[#3a5c1e]",
+    btn: "bg-[#487126] hover:bg-[#3a5c1e] text-white",
   },
   success: {
     icon: CheckCircle2,
     bg: "bg-emerald-50 border-emerald-200",
     text: "text-emerald-800",
-    btn: "bg-[#0f766e] hover:bg-[#0d645d] text-white",
+    btn: "bg-[#487126] hover:bg-[#3a5c1e] text-white",
   },
   warning: {
     icon: AlertTriangle,
@@ -52,7 +52,7 @@ function ModalBackdrop({ onClose, children }: { onClose: () => void; children: R
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md bg-white rounded-xl border border-[#e1e5e3] p-5 space-y-4 shadow-lg"
+        className="w-full max-w-md bg-white rounded-xl border border-[#e1e7db] p-5 space-y-4 shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         {children}
@@ -89,11 +89,11 @@ export function NoticeModal({
           <Icon className="w-5 h-5" aria-hidden={true} />
         </div>
         <div className="space-y-1 min-w-0">
-          <h2 className="text-base font-bold text-[#1a3d4a]">{title ?? defaultTitle}</h2>
-          <p className="text-sm text-[#3a3a3c] leading-relaxed whitespace-pre-line">{message}</p>
+          <h2 className="text-base font-bold text-[#1f3318]">{title ?? defaultTitle}</h2>
+          <p className="text-sm text-[#35402f] leading-relaxed whitespace-pre-line">{message}</p>
         </div>
       </div>
-      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#e1e5e3]">
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#e1e7db]">
         {extraAction}
         <button
           type="button"
@@ -139,16 +139,16 @@ export function ConfirmModal({
           <Icon className="w-5 h-5" aria-hidden={true} />
         </div>
         <div className="space-y-1 min-w-0">
-          <h2 className="text-base font-bold text-[#1a3d4a]">{title}</h2>
-          <p className="text-sm text-[#3a3a3c] leading-relaxed whitespace-pre-line">{message}</p>
+          <h2 className="text-base font-bold text-[#1f3318]">{title}</h2>
+          <p className="text-sm text-[#35402f] leading-relaxed whitespace-pre-line">{message}</p>
         </div>
       </div>
-      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e1e5e3]">
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e1e7db]">
         <button
           type="button"
           disabled={loading}
           onClick={onCancel}
-          className="px-4 py-2 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] text-[#0a0a0a] text-xs font-semibold min-h-[40px] disabled:opacity-50"
+          className="px-4 py-2 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] text-[#171d14] text-xs font-semibold min-h-[40px] disabled:opacity-50"
         >
           {cancelLabel}
         </button>

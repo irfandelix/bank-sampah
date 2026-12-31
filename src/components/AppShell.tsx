@@ -42,16 +42,16 @@ export function AppShell({
   const extraBadge = mobileExtraItems.reduce((sum, item) => sum + (item.badge ?? 0), 0);
 
   return (
-    <div className="min-h-screen w-full overflow-x-clip flex flex-col lg:flex-row bg-[#f3f5f4]">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col lg:flex-row bg-[#f6f8f4]">
       {/* Desktop Sidebar */}
-      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-[#e1e5e3]">
-        <div className="px-5 py-5 border-b border-[#e1e5e3] flex items-center gap-3">
+      <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-[#e1e7db]">
+        <div className="px-5 py-5 border-b border-[#e1e7db] flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg hero-civic flex items-center justify-center shrink-0">
             <Recycle className="w-5 h-5" aria-hidden={true} />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[#1a3d4a] truncate">{APP_CONFIG.unitName}</div>
-            <div className="text-xs text-[#4b5563] truncate">{subtitle}</div>
+            <div className="text-sm font-bold text-[#1f3318] truncate">{APP_CONFIG.unitName}</div>
+            <div className="text-xs text-[#525e4c] truncate">{subtitle}</div>
           </div>
         </div>
 
@@ -67,8 +67,8 @@ export function AppShell({
                 aria-current={active ? "page" : undefined}
                 className={`w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors min-h-[44px] ${
                   active
-                    ? "bg-[#e6f4f1] text-[#0f766e] font-semibold"
-                    : "text-[#3a3a3c] hover:bg-[#f3f5f4]"
+                    ? "bg-[#ecf3e5] text-[#487126] font-semibold"
+                    : "text-[#35402f] hover:bg-[#f6f8f4]"
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -85,10 +85,10 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-3 border-t border-[#e1e5e3] space-y-2">
-          <div className="px-3 py-2 rounded-lg bg-[#f7f9f8] border border-[#e1e5e3]">
-            <div className="text-xs font-semibold text-[#0a0a0a] truncate">{user.nama}</div>
-            <div className="text-xs text-[#4b5563] tab-nums">
+        <div className="p-3 border-t border-[#e1e7db] space-y-2">
+          <div className="px-3 py-2 rounded-lg bg-[#f1f5ec] border border-[#e1e7db]">
+            <div className="text-xs font-semibold text-[#171d14] truncate">{user.nama}</div>
+            <div className="text-xs text-[#525e4c] tab-nums">
               {user.role === "nasabah" ? `Rek: ${user.noRekening}` : `@${user.username}`}
             </div>
           </div>
@@ -96,7 +96,7 @@ export function AppShell({
             <button
               type="button"
               onClick={onResetDemo}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#4b5563] border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[40px]"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium text-[#525e4c] border border-[#e1e7db] hover:bg-[#f6f8f4] min-h-[40px]"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden={true} />
               Reset Data Demo
@@ -114,14 +114,14 @@ export function AppShell({
       </aside>
 
       {/* Mobile Header */}
-      <header className="no-print lg:hidden sticky top-0 z-20 bg-white border-b border-[#e1e5e3] px-4 py-3 flex items-center justify-between gap-2">
+      <header className="no-print lg:hidden sticky top-0 z-20 bg-white border-b border-[#e1e7db] px-4 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-8 h-8 rounded-lg hero-civic flex items-center justify-center shrink-0">
             <Recycle className="w-4 h-4" aria-hidden={true} />
           </div>
           <div className="min-w-0">
-            <div className="text-sm font-bold text-[#1a3d4a] truncate">{APP_CONFIG.unitName}</div>
-            <div className="text-xs text-[#4b5563] truncate">{subtitle}</div>
+            <div className="text-sm font-bold text-[#1f3318] truncate">{APP_CONFIG.unitName}</div>
+            <div className="text-xs text-[#525e4c] truncate">{subtitle}</div>
           </div>
         </div>
         <button
@@ -142,7 +142,7 @@ export function AppShell({
 
       {/* Mobile Bottom Nav (maks 5 slot agar tidak sesak / terpotong) */}
       <nav
-        className="no-print lg:hidden fixed bottom-0 left-0 right-0 w-full z-20 bg-white border-t border-[#e1e5e3] flex items-stretch"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 w-full z-20 bg-white border-t border-[#e1e7db] flex items-stretch"
         aria-label="Navigasi bawah"
       >
         {mobilePrimaryItems.map((item) => {
@@ -157,11 +157,13 @@ export function AppShell({
                 onTabChange(item.id);
               }}
               aria-current={active ? "page" : undefined}
-              className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 px-1 text-xs leading-tight min-h-[58px] ${
-                active ? "text-[#0f766e] font-semibold" : "text-[#4b5563]"
+              className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 px-1 text-xs leading-tight min-h-[60px] ${
+                active ? "text-[#3a5c1e] font-semibold" : "text-[#525e4c]"
               }`}
             >
-              <Icon className="w-4 h-4 shrink-0" aria-hidden={true} />
+              <span className={`px-3 py-1 rounded-full flex items-center justify-center transition-colors ${active ? "bg-[#ecf3e5]" : ""}`}>
+                <Icon className="w-4 h-4 shrink-0" aria-hidden={true} />
+              </span>
               <span className="truncate max-w-full">{item.shortLabel ?? item.label.split(" ")[0]}</span>
               {typeof item.badge === "number" && item.badge > 0 && (
                 <span className="absolute top-1.5 right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center tab-nums">
@@ -178,7 +180,7 @@ export function AppShell({
             aria-expanded={moreOpen}
             aria-controls="mobile-more-menu"
             className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-1 py-2 px-1 text-xs leading-tight min-h-[58px] ${
-              moreOpen || extraActive ? "text-[#0f766e] font-semibold" : "text-[#4b5563]"
+              moreOpen || extraActive ? "text-[#487126] font-semibold" : "text-[#525e4c]"
             }`}
           >
             <MoreHorizontal className="w-4 h-4 shrink-0" aria-hidden={true} />
@@ -206,16 +208,16 @@ export function AppShell({
             role="dialog"
             aria-modal="true"
             aria-label="Menu lainnya"
-            className="w-full bg-white rounded-t-2xl border-t border-[#e1e5e3] p-4 pb-6 space-y-2"
+            className="w-full bg-white rounded-t-2xl border-t border-[#e1e7db] p-4 pb-6 space-y-2"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-2 border-b border-[#e1e5e3]">
-              <span className="text-sm font-bold text-[#1a3d4a]">Menu Lainnya</span>
+            <div className="flex items-center justify-between pb-2 border-b border-[#e1e7db]">
+              <span className="text-sm font-bold text-[#1f3318]">Menu Lainnya</span>
               <button
                 type="button"
                 aria-label="Tutup menu"
                 onClick={() => setMoreOpen(false)}
-                className="p-2 rounded-lg text-[#4b5563] hover:bg-[#f3f5f4] min-h-[40px] min-w-[40px] flex items-center justify-center"
+                className="p-2 rounded-lg text-[#525e4c] hover:bg-[#f6f8f4] min-h-[40px] min-w-[40px] flex items-center justify-center"
               >
                 <X className="w-4 h-4" aria-hidden={true} />
               </button>
@@ -233,7 +235,7 @@ export function AppShell({
                       setMoreOpen(false);
                     }}
                     className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-lg text-sm font-medium min-h-[48px] ${
-                      active ? "bg-[#e6f4f1] text-[#0f766e] font-semibold" : "text-[#0a0a0a] hover:bg-[#f3f5f4]"
+                      active ? "bg-[#ecf3e5] text-[#487126] font-semibold" : "text-[#171d14] hover:bg-[#f6f8f4]"
                     }`}
                   >
                     <span className="flex items-center gap-3">
@@ -256,7 +258,7 @@ export function AppShell({
                   setMoreOpen(false);
                   onResetDemo();
                 }}
-                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 mt-2 rounded-lg text-xs font-medium text-[#4b5563] border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[44px]"
+                className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 mt-2 rounded-lg text-xs font-medium text-[#525e4c] border border-[#e1e7db] hover:bg-[#f6f8f4] min-h-[44px]"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden={true} />
                 Reset Data Demo

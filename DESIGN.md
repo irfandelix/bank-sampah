@@ -1,23 +1,24 @@
 # DESIGN.md
 
-## Visual World: Eco Civic Modern
-Calm, modern public-service ledger crafted for high readability on both outdoor mobile screens and desktop administrative desks.
+## Visual World: Fresh Leaf Minimalist
+Clean, calm environmental ledger combining crisp white surfaces, olive-leaf accents, and generous spacing for both mobile and desktop use.
 
 ## Mode
 - **Primary mode:** Operate (task-oriented weighing, approvals, accounting, receipt printing)
 
 ## Palette Tokens
-- Page canvas: `#f3f5f4`
+- Page canvas: `#f6f8f4`
 - Card surface: `#ffffff`
-- Recessed surface: `#f7f9f8`
-- Hairline border: `#e1e5e3`
-- Primary ink: `#0a0a0a`
-- Heading ink: `#1a3d4a`
-- Muted ink: `#4b5563`
+- Recessed / soft surface: `#f1f5ec`
+- Soft accent tint (icon circles, active tabs): `#ecf3e5`
+- Hairline border: `#e1e7db`
+- Primary ink: `#171d14`
+- Heading ink: `#1f3318`
+- Muted ink: `#525e4c`
 - Placeholder ink: `#5b6472`
-- Civic primary action: `#0f766e` (hover `#0d645d`)
-- Hero gradient (single focal card): `linear-gradient(135deg, #1a3d4a 0%, #2d5a4f 100%)`
-- Text selection: `#cceae4` on `#0d3b38`
+- Primary action (olive leaf): `#487126` (hover `#3a5c1e`, white text contrast ~5.9:1)
+- Brand badge gradient: `linear-gradient(135deg, #4e7929 0%, #3a5c1e 100%)`
+- Text selection: `#dce9cf` on `#1f3318`
 
 ## Typography & Data
 - Font: `Inter` (`--font-inter`), `tabular-nums` on every Rupiah, kg, date, and account number.
@@ -27,7 +28,8 @@ Calm, modern public-service ledger crafted for high readability on both outdoor 
 ## Icons & Controls
 - Icons: `lucide-react` (shadcn/ui standard set), `aria-hidden` when decorative.
 - Elevation declared once (hairline border, no ghost shadows under borders).
-- Minimum touch target `44px` on interactive controls; visible focus ring (`2px solid #0f766e`).
+- Nasabah home uses a white balance card with circular quick-action icon buttons and a 2-column action strip.
+- Minimum touch target `44px` on interactive controls; visible focus ring (`2px solid #487126`).
 - Honors `prefers-reduced-motion: reduce`.
 
 ## Print / PDF Rules

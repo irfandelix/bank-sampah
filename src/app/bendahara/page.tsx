@@ -56,7 +56,7 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   import_nasabah: { label: "Import Nasabah CSV", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   reset_password: { label: "Reset Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  update_harga: { label: "Update Harga", className: "bg-teal-50 text-teal-800 border-teal-200" },
+  update_harga: { label: "Update Harga", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
   tambah_kategori: { label: "Tambah Kategori", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   ubah_kategori: { label: "Ubah Kategori", className: "bg-amber-50 text-amber-800 border-amber-200" },
   hapus_kategori: { label: "Hapus Kategori", className: "bg-rose-50 text-rose-800 border-rose-200" },
@@ -66,8 +66,8 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   tolak_tarik_tunai: { label: "Tolak Tarik Tunai", className: "bg-rose-50 text-rose-800 border-rose-200" },
   tarik_tunai_langsung: { label: "Tarik Tunai Langsung", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   jurnal_koreksi: { label: "Jurnal Koreksi", className: "bg-rose-50 text-rose-800 border-rose-200" },
-  catat_kas: { label: "Catat Kas", className: "bg-teal-50 text-teal-800 border-teal-200" },
-  jual_pengepul: { label: "Jual ke Pengepul", className: "bg-teal-50 text-teal-800 border-teal-200" },
+  catat_kas: { label: "Catat Kas", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
+  jual_pengepul: { label: "Jual ke Pengepul", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
 };
 
 export default function BendaharaPage() {
@@ -422,8 +422,8 @@ export default function BendaharaPage() {
 
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
-      <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4]">
-        <p className="text-sm text-[#4b5563]">Memuat panel bendahara...</p>
+      <main className="min-h-screen flex items-center justify-center bg-[#f6f8f4]">
+        <p className="text-sm text-[#525e4c]">Memuat panel bendahara...</p>
       </main>
     );
   }
@@ -461,8 +461,8 @@ export default function BendaharaPage() {
       {tab === "ringkasan" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Ringkasan Operasional</h1>
-            <p className="text-xs text-[#4b5563]">{APP_CONFIG.institutionName} · Prototype Data</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Ringkasan Operasional</h1>
+            <p className="text-xs text-[#525e4c]">{APP_CONFIG.institutionName} · Prototype Data</p>
           </div>
 
           <section className="grid grid-cols-1 lg:grid-cols-3 gap-3">
@@ -472,19 +472,19 @@ export default function BendaharaPage() {
                 <div className="text-3xl font-bold tab-nums tracking-tight mt-1">{formatRupiah(totalNasabahSaldo)}</div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
-                <span className="text-[#b7ebd9]">{activeNasabahCount} nasabah aktif dari {nasabahList.length} data demo</span>
+                <span className="text-[#d7e6c8]">{activeNasabahCount} nasabah aktif dari {nasabahList.length} data demo</span>
                 <span className="tab-nums font-medium">Total berat: {formatKg(totalBeratGram)}</span>
               </div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-5 flex flex-col justify-between gap-3">
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-5 flex flex-col justify-between gap-3">
               <div>
-                <p className="text-xs text-[#4b5563]">Saldo Kas Pengelola (20% + Laba - Keluar)</p>
-                <div className="text-2xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(saldoKasPengelola)}</div>
+                <p className="text-xs text-[#525e4c]">Saldo Kas Pengelola (20% + Laba - Keluar)</p>
+                <div className="text-2xl font-bold tab-nums text-[#1f3318] mt-1">{formatRupiah(saldoKasPengelola)}</div>
               </div>
               <button
                 type="button"
                 onClick={() => setTab("tarik")}
-                className="w-full py-2 px-3 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold flex items-center justify-between min-h-[40px]"
+                className="w-full py-2 px-3 rounded-lg border border-[#e1e7db] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-xs font-semibold flex items-center justify-between min-h-[40px]"
               >
                 <span>Antrean Tarik Tunai</span>
                 <span className={`px-2 py-0.5 rounded ${pendingWithdrawals.length > 0 ? "bg-amber-100 text-amber-800" : "bg-emerald-50 text-emerald-800"}`}>
@@ -494,10 +494,10 @@ export default function BendaharaPage() {
             </div>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Transaksi Setoran Terbaru</h2>
-              <span className="inline-flex items-center gap-1 text-xs text-[#4b5563]">
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db] flex items-center justify-between">
+              <h2 className="text-sm font-bold text-[#1f3318]">Transaksi Setoran Terbaru</h2>
+              <span className="inline-flex items-center gap-1 text-xs text-[#525e4c]">
                 <Lock className="w-3 h-3" aria-hidden={true} />
                 Append-only
               </span>
@@ -505,7 +505,7 @@ export default function BendaharaPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[680px]">
                 <thead>
-                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                  <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Tanggal</th>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Nasabah</th>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Item</th>
@@ -514,7 +514,7 @@ export default function BendaharaPage() {
                     <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Dana Pengelolaan</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e1e5e3]">
+                <tbody className="divide-y divide-[#e1e7db]">
                   {state.deposits.map((tx) => {
                     const n = state.users.find((u) => u.uid === tx.nasabahId);
                     const num = (v: number) => new Intl.NumberFormat("id-ID").format(Math.round(v));
@@ -522,19 +522,19 @@ export default function BendaharaPage() {
                       <tr key={tx.id}>
                         <td className="py-2.5 px-3 tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
                         <td className="py-2.5 px-3">
-                          <div className="font-semibold text-[#0a0a0a]">{n?.nama ?? "-"}</div>
-                          <div className="text-[#4b5563] font-mono tab-nums">{n?.noRekening}</div>
+                          <div className="font-semibold text-[#171d14]">{n?.nama ?? "-"}</div>
+                          <div className="text-[#525e4c] font-mono tab-nums">{n?.noRekening}</div>
                         </td>
-                        <td className="py-2.5 px-3 text-[#4b5563]">
+                        <td className="py-2.5 px-3 text-[#525e4c]">
                           {tx.items.map((i) => `${i.namaSaatTransaksi} ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)})`).join(", ")}
                         </td>
                         <td className="py-2.5 px-3 tab-nums whitespace-nowrap">
                           <div className="flex items-center justify-between gap-3">
-                            <span className="text-[#4b5563]">Rp</span>
+                            <span className="text-[#525e4c]">Rp</span>
                             <span>{num(tx.totalKotor)}</span>
                           </div>
                         </td>
-                        <td className="py-2.5 px-3 font-semibold text-[#0f766e] tab-nums whitespace-nowrap">
+                        <td className="py-2.5 px-3 font-semibold text-[#487126] tab-nums whitespace-nowrap">
                           <div className="flex items-center justify-between gap-3">
                             <span>Rp</span>
                             <span>{num(tx.bagianNasabah)}</span>
@@ -542,7 +542,7 @@ export default function BendaharaPage() {
                         </td>
                         <td className="py-2.5 px-3 tab-nums whitespace-nowrap">
                           <div className="flex items-center justify-between gap-3">
-                            <span className="text-[#4b5563]">Rp</span>
+                            <span className="text-[#525e4c]">Rp</span>
                             <span>{num(tx.bagianPengelola)}</span>
                           </div>
                         </td>
@@ -560,29 +560,29 @@ export default function BendaharaPage() {
       {tab === "tarik" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Persetujuan &amp; Tarik Tunai Penuh</h1>
-            <p className="text-xs text-[#4b5563]">Setiap tarik tunai yang disetujui otomatis menarik seluruh saldo nasabah menjadi Rp 0.</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Persetujuan &amp; Tarik Tunai Penuh</h1>
+            <p className="text-xs text-[#525e4c]">Setiap tarik tunai yang disetujui otomatis menarik seluruh saldo nasabah menjadi Rp 0.</p>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">Antrean Pengajuan Nasabah ({pendingWithdrawals.length})</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">Antrean Pengajuan Nasabah ({pendingWithdrawals.length})</h2>
             {pendingWithdrawals.length === 0 ? (
-              <p className="text-xs text-[#4b5563] py-2">Tidak ada pengajuan tarik tunai yang menunggu.</p>
+              <p className="text-xs text-[#525e4c] py-2">Tidak ada pengajuan tarik tunai yang menunggu.</p>
             ) : (
-              <ul className="divide-y divide-[#e1e5e3]">
+              <ul className="divide-y divide-[#e1e7db]">
                 {pendingWithdrawals.map((w) => {
                   const n = state.users.find((u) => u.uid === w.nasabahId);
                   return (
                     <li key={w.id} className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                       <div>
-                        <div className="text-sm font-bold text-[#0a0a0a]">
-                          {n?.nama} <span className="font-mono font-normal text-[#4b5563]">({n?.noRekening})</span>
+                        <div className="text-sm font-bold text-[#171d14]">
+                          {n?.nama} <span className="font-mono font-normal text-[#525e4c]">({n?.noRekening})</span>
                         </div>
-                        <div className="text-[#4b5563] mt-0.5">{w.catatan}</div>
-                        <div className="text-[#4b5563] tab-nums mt-0.5">Diajukan: {formatDateTimeID(w.diajukanPada)}</div>
+                        <div className="text-[#525e4c] mt-0.5">{w.catatan}</div>
+                        <div className="text-[#525e4c] tab-nums mt-0.5">Diajukan: {formatDateTimeID(w.diajukanPada)}</div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        <span className="text-sm font-bold tab-nums text-[#1a3d4a] mr-1">{formatRupiah(n?.saldo ?? w.nominal)}</span>
+                        <span className="text-sm font-bold tab-nums text-[#1f3318] mr-1">{formatRupiah(n?.saldo ?? w.nominal)}</span>
                         <button
                           type="button"
                           onClick={() =>
@@ -594,7 +594,7 @@ export default function BendaharaPage() {
                               onConfirm: async () => setFeedback(await approveWithdrawal(w.id)),
                             })
                           }
-                          className="px-3 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold min-h-[40px]"
+                          className="px-3 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white font-semibold min-h-[40px]"
                         >
                           Setujui (Saldo → 0)
                         </button>
@@ -633,8 +633,8 @@ export default function BendaharaPage() {
             )}
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">Proses Langsung (Lapor WA / Tatap Muka)</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">Proses Langsung (Lapor WA / Tatap Muka)</h2>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -663,7 +663,7 @@ export default function BendaharaPage() {
                   id="wd-direct"
                   value={wdNasabahId}
                   onChange={(e) => setWdNasabahId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                   required
                 >
                   <option value="">-- Pilih nasabah --</option>
@@ -682,30 +682,30 @@ export default function BendaharaPage() {
                   value={wdNote}
                   onChange={(e) => setWdNote(e.target.value)}
                   placeholder="Contoh: Diambil tunai di pos DLH"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-lg bg-[#1a3d4a] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]"
+                className="px-4 py-2.5 rounded-lg bg-[#1f3318] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]"
               >
                 Cairkan Penuh (Saldo → 0)
               </button>
             </form>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Riwayat Semua Tarik Tunai</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Riwayat Semua Tarik Tunai</h2>
             </div>
-            <ul className="divide-y divide-[#e1e5e3] text-xs">
+            <ul className="divide-y divide-[#e1e7db] text-xs">
               {state.withdrawals.map((w) => {
                 const n = state.users.find((u) => u.uid === w.nasabahId);
                 return (
                   <li key={w.id} className="px-4 py-3 flex items-center justify-between gap-2">
                     <div>
-                      <div className="font-semibold text-[#0a0a0a]">{n?.nama ?? "-"} ({w.sumber})</div>
-                      <div className="text-[#4b5563]">{w.catatan}</div>
+                      <div className="font-semibold text-[#171d14]">{n?.nama ?? "-"} ({w.sumber})</div>
+                      <div className="text-[#525e4c]">{w.catatan}</div>
                     </div>
                     <div className="text-right space-y-1 shrink-0">
                       <div className="font-bold tab-nums">{formatRupiah(w.nominal)}</div>
@@ -724,17 +724,17 @@ export default function BendaharaPage() {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-[#1a3d4a]">Harga &amp; Kategori Sampah</h1>
-              <p className="text-xs text-[#4b5563]">{APP_CONFIG.categoryRevisionNote}</p>
+              <h1 className="text-lg font-bold text-[#1f3318]">Harga &amp; Kategori Sampah</h1>
+              <p className="text-xs text-[#525e4c]">{APP_CONFIG.categoryRevisionNote}</p>
             </div>
-            <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] shrink-0" role="tablist" aria-label="Pilih tampilan harga dan kategori">
+            <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] shrink-0" role="tablist" aria-label="Pilih tampilan harga dan kategori">
               <button
                 type="button"
                 role="tab"
                 aria-selected={hargaView === "update"}
                 onClick={() => setHargaView("update")}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
-                  hargaView === "update" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
+                  hargaView === "update" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c] hover:text-[#171d14]"
                 }`}
               >
                 Update &amp; Grafik
@@ -745,7 +745,7 @@ export default function BendaharaPage() {
                 aria-selected={hargaView === "kategori"}
                 onClick={() => setHargaView("kategori")}
                 className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
-                  hargaView === "kategori" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563] hover:text-[#0a0a0a]"
+                  hargaView === "kategori" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c] hover:text-[#171d14]"
                 }`}
               >
                 Daftar Kategori ({state.categories.length})
@@ -755,8 +755,8 @@ export default function BendaharaPage() {
 
           {hargaView === "update" && (
             <>
-              <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">Update Harga Barang Bekas (Transaksi Lama Tetap Aman)</h2>
+              <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">Update Harga Barang Bekas (Transaksi Lama Tetap Aman)</h2>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -772,7 +772,7 @@ export default function BendaharaPage() {
                   id="p-cat"
                   value={priceCatId}
                   onChange={(e) => setPriceCatId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                 >
                   {state.categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -791,7 +791,7 @@ export default function BendaharaPage() {
                   value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
                   placeholder="Contoh: 1900"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                   required
                 />
               </div>
@@ -802,13 +802,13 @@ export default function BendaharaPage() {
                   type="date"
                   value={priceDate}
                   onChange={(e) => setPriceDate(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                   required
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
+                className="px-4 py-2.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[44px]"
               >
                 Simpan Harga Baru
               </button>
@@ -821,47 +821,47 @@ export default function BendaharaPage() {
                 value={priceNote}
                 onChange={(e) => setPriceNote(e.target.value)}
                 placeholder="Contoh: Penyesuaian harga pengepul Jumat ini"
-                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[40px]"
+                className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[40px]"
               />
             </div>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-[#1a3d4a]">Grafik Carry-Forward Bulanan</h2>
-                <p className="text-xs text-[#4b5563]">Minggu tanpa update otomatis mengikuti penetapan terakhir sebelumnya.</p>
+                <h2 className="text-sm font-bold text-[#1f3318]">Grafik Carry-Forward Bulanan</h2>
+                <p className="text-xs text-[#525e4c]">Minggu tanpa update otomatis mengikuti penetapan terakhir sebelumnya.</p>
               </div>
               <input
                 type="month"
                 aria-label="Pilih bulan rekap harga"
                 value={priceMonth}
                 onChange={(e) => setPriceMonth(e.target.value)}
-                className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+                className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
               />
             </div>
             <FridayStepChart rows={carryRows} />
-            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
+            <div className="overflow-x-auto border border-[#e1e7db] rounded-lg">
               <table className="w-full text-left text-xs border-collapse min-w-[420px]">
                 <thead>
-                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                  <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                     <th className="py-2 px-3 font-semibold">Periode</th>
                     <th className="py-2 px-3 font-semibold text-right">Harga Acuan / kg</th>
                     <th className="py-2 px-3 font-semibold text-right">Terima Bersih / kg</th>
                     <th className="py-2 px-3 font-semibold">Sumber</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e1e5e3]">
+                <tbody className="divide-y divide-[#e1e7db]">
                   {carryRows.map((row) => (
                     <tr key={row.fridayISO}>
                       <td className="py-2 px-3 font-medium">{row.label}</td>
-                      <td className="py-2 px-3 text-right font-semibold tab-nums text-[#3a3a3c]">
+                      <td className="py-2 px-3 text-right font-semibold tab-nums text-[#35402f]">
                         {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
                       </td>
-                      <td className="py-2 px-3 text-right font-bold tab-nums text-[#0f766e]">
+                      <td className="py-2 px-3 text-right font-bold tab-nums text-[#487126]">
                         {row.hargaPerKg !== null ? formatRupiah(Math.round(row.hargaPerKg * 0.8)) : "-"}
                       </td>
-                      <td className="py-2 px-3 text-[#4b5563]">
+                      <td className="py-2 px-3 text-[#525e4c]">
                         {row.hargaPerKg === null ? "Belum ada data" : row.isCarryForward ? "Carry-forward" : "Penetapan baru"}
                       </td>
                     </tr>
@@ -874,10 +874,10 @@ export default function BendaharaPage() {
           )}
 
           {hargaView === "kategori" && (
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-4">
             <div>
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Pengaturan Kategori Sampah ({state.categories.length})</h2>
-              <p className="text-xs text-[#4b5563]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Pengaturan Kategori Sampah ({state.categories.length})</h2>
+              <p className="text-xs text-[#525e4c]">
                 Tambah, ubah nama, atau hapus kategori yang belum pernah dipakai di transaksi. Perubahan nama tidak mengubah riwayat transaksi lama.
               </p>
             </div>
@@ -902,7 +902,7 @@ export default function BendaharaPage() {
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   placeholder="Contoh: Botol Kaca / Jelantah"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px]"
                   required
                 />
               </div>
@@ -916,23 +916,23 @@ export default function BendaharaPage() {
                   value={newCatPrice}
                   onChange={(e) => setNewCatPrice(e.target.value)}
                   placeholder="Contoh: 1000"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px] tab-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px] tab-nums"
                   required
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[42px]"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[42px]"
               >
                 <Plus className="w-4 h-4" aria-hidden={true} />
                 Tambah Kategori
               </button>
             </form>
 
-            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
+            <div className="overflow-x-auto border border-[#e1e7db] rounded-lg">
               <table className="w-full text-left text-xs border-collapse min-w-[540px]">
                 <thead>
-                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                  <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                     <th className="py-2 px-3 font-semibold">Jenis Sampah</th>
                     <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Harga Acuan</th>
                     <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Terima Bersih</th>
@@ -940,7 +940,7 @@ export default function BendaharaPage() {
                     <th className="py-2 px-3 font-semibold text-right whitespace-nowrap">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e1e5e3]">
+                <tbody className="divide-y divide-[#e1e7db]">
                   {state.categories.map((cat) => {
                     const usageCount = state.deposits.reduce(
                       (acc, d) => acc + d.items.filter((i) => i.sampahId === cat.id).length,
@@ -949,14 +949,14 @@ export default function BendaharaPage() {
                     const isEditing = editingCatId === cat.id;
                     return (
                       <tr key={cat.id}>
-                        <td className="py-2 px-3 font-medium text-[#0a0a0a]">
+                        <td className="py-2 px-3 font-medium text-[#171d14]">
                           {isEditing ? (
                             <input
                               type="text"
                               aria-label="Nama kategori baru"
                               value={editingCatName}
                               onChange={(e) => setEditingCatName(e.target.value)}
-                              className="w-full px-2 py-1.5 text-xs border border-[#0f766e] rounded bg-white"
+                              className="w-full px-2 py-1.5 text-xs border border-[#487126] rounded bg-white"
                               autoFocus
                             />
                           ) : (
@@ -964,10 +964,10 @@ export default function BendaharaPage() {
                           )}
                         </td>
                         <td className="py-2 px-3 text-right tab-nums whitespace-nowrap">{formatRupiah(cat.hargaPerKg)}/kg</td>
-                        <td className="py-2 px-3 text-right font-semibold text-[#0f766e] tab-nums whitespace-nowrap">
+                        <td className="py-2 px-3 text-right font-semibold text-[#487126] tab-nums whitespace-nowrap">
                           {formatRupiah(Math.round(cat.hargaPerKg * 0.8))}/kg
                         </td>
-                        <td className="py-2 px-3 text-center tab-nums text-[#4b5563]">{usageCount}x</td>
+                        <td className="py-2 px-3 text-center tab-nums text-[#525e4c]">{usageCount}x</td>
                         <td className="py-2 px-3 text-right whitespace-nowrap">
                           {isEditing ? (
                             <div className="inline-flex gap-1.5">
@@ -978,14 +978,14 @@ export default function BendaharaPage() {
                                   setFeedback(res);
                                   if (res.ok) setEditingCatId(null);
                                 }}
-                                className="px-2.5 py-1 rounded bg-[#0f766e] text-white font-semibold min-h-[30px]"
+                                className="px-2.5 py-1 rounded bg-[#487126] text-white font-semibold min-h-[30px]"
                               >
                                 Simpan
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setEditingCatId(null)}
-                                className="px-2.5 py-1 rounded border border-[#e1e5e3] font-semibold min-h-[30px]"
+                                className="px-2.5 py-1 rounded border border-[#e1e7db] font-semibold min-h-[30px]"
                               >
                                 Batal
                               </button>
@@ -998,7 +998,7 @@ export default function BendaharaPage() {
                                   setEditingCatId(cat.id);
                                   setEditingCatName(cat.nama);
                                 }}
-                                className="px-2.5 py-1 rounded border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[30px]"
+                                className="px-2.5 py-1 rounded border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[30px]"
                               >
                                 Ubah
                               </button>
@@ -1038,8 +1038,8 @@ export default function BendaharaPage() {
         <div className="space-y-4 print-sheet">
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-[#1a3d4a]">Semua Unit Bank Sampah</h1>
-              <p className="text-xs text-[#4b5563]">
+              <h1 className="text-lg font-bold text-[#1f3318]">Semua Unit Bank Sampah</h1>
+              <p className="text-xs text-[#525e4c]">
                 Monitoring gabungan lintas unit se-Kabupaten Sragen. Tiap unit mengelola harga &amp; transaksi sendiri secara terpisah.
               </p>
             </div>
@@ -1067,7 +1067,7 @@ export default function BendaharaPage() {
                   ];
                   downloadCsv(`rekap-semua-unit-${unitFilterMode === "tahun" ? unitFilterYear : unitFilterMonth}.csv`, rows);
                 }}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f7f9f8] text-xs font-semibold min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f1f5ec] text-xs font-semibold min-h-[40px]"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden={true} />
                 Export CSV
@@ -1075,7 +1075,7 @@ export default function BendaharaPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
               >
                 <Printer className="w-3.5 h-3.5" aria-hidden={true} />
                 Cetak PDF
@@ -1083,21 +1083,21 @@ export default function BendaharaPage() {
             </div>
           </div>
 
-          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 flex flex-wrap items-end gap-3">
+          <section className="no-print bg-white border border-[#e1e7db] rounded-xl p-4 flex flex-wrap items-end gap-3">
             <div className="space-y-1">
-              <span className="block text-xs font-semibold text-[#4b5563]">Rentang Rekap</span>
-              <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] text-xs">
+              <span className="block text-xs font-semibold text-[#525e4c]">Rentang Rekap</span>
+              <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] text-xs">
                 <button
                   type="button"
                   onClick={() => setUnitFilterMode("bulan")}
-                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "bulan" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"}`}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "bulan" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
                 >
                   1 Bulan
                 </button>
                 <button
                   type="button"
                   onClick={() => setUnitFilterMode("tahun")}
-                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "tahun" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"}`}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "tahun" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
                 >
                   1 Tahun
                 </button>
@@ -1105,23 +1105,23 @@ export default function BendaharaPage() {
             </div>
             {unitFilterMode === "bulan" ? (
               <div className="space-y-1">
-                <label htmlFor="unit-month" className="block text-xs font-semibold text-[#4b5563]">Pilih Bulan</label>
+                <label htmlFor="unit-month" className="block text-xs font-semibold text-[#525e4c]">Pilih Bulan</label>
                 <input
                   id="unit-month"
                   type="month"
                   value={unitFilterMonth}
                   onChange={(e) => setUnitFilterMonth(e.target.value)}
-                  className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+                  className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
                 />
               </div>
             ) : (
               <div className="space-y-1">
-                <label htmlFor="unit-year" className="block text-xs font-semibold text-[#4b5563]">Pilih Tahun</label>
+                <label htmlFor="unit-year" className="block text-xs font-semibold text-[#525e4c]">Pilih Tahun</label>
                 <select
                   id="unit-year"
                   value={unitFilterYear}
                   onChange={(e) => setUnitFilterYear(e.target.value)}
-                  className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+                  className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
                 >
                   <option value="2025">2025</option>
                   <option value="2026">2026</option>
@@ -1138,28 +1138,28 @@ export default function BendaharaPage() {
                 {formatKg(unitRecapRows.reduce((s, r) => s + r.totalBeratGram, 0))}
               </div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Jumlah Unit</div>
-              <div className="text-2xl font-bold tab-nums text-[#1a3d4a] mt-1">{unitRecapRows.length}</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Jumlah Unit</div>
+              <div className="text-2xl font-bold tab-nums text-[#1f3318] mt-1">{unitRecapRows.length}</div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Nasabah Aktif</div>
-              <div className="text-2xl font-bold tab-nums text-[#0f766e] mt-1">
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Nasabah Aktif</div>
+              <div className="text-2xl font-bold tab-nums text-[#487126] mt-1">
                 {unitRecapRows.reduce((s, r) => s + r.nasabahAktif, 0)}
               </div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Tabungan Gabungan</div>
-              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Tabungan Gabungan</div>
+              <div className="text-xl font-bold tab-nums text-[#487126] mt-1">
                 {formatRupiah(unitRecapRows.reduce((s, r) => s + r.totalTabungan, 0))}
               </div>
             </div>
           </section>
 
-          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+          <section className="no-print bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
             <div>
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Unit Baru &amp; Akun Bendahara Unit</h2>
-              <p className="text-xs text-[#4b5563]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Buat Unit Baru &amp; Akun Bendahara Unit</h2>
+              <p className="text-xs text-[#525e4c]">
                 Format rekening otomatis: <span className="font-mono">17XX0001</span> (tanpa tanda hubung). Daftar kategori &amp; harga DLH Pusat disalin otomatis sebagai awal unit.
               </p>
             </div>
@@ -1193,25 +1193,25 @@ export default function BendaharaPage() {
             >
               <div className="space-y-1">
                 <label htmlFor="u-nama" className="block text-xs font-semibold">Nama Unit Bank Sampah</label>
-                <input id="u-nama" type="text" value={newUnitName} onChange={(e) => setNewUnitName(e.target.value)} placeholder="Contoh: BS Masaran" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+                <input id="u-nama" type="text" value={newUnitName} onChange={(e) => setNewUnitName(e.target.value)} placeholder="Contoh: BS Masaran" className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px]" required />
               </div>
               <div className="space-y-1">
                 <label htmlFor="u-alamat" className="block text-xs font-semibold">Alamat / Desa (Opsional)</label>
-                <input id="u-alamat" type="text" value={newUnitAlamat} onChange={(e) => setNewUnitAlamat(e.target.value)} placeholder="Kec. Masaran, Sragen" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" />
+                <input id="u-alamat" type="text" value={newUnitAlamat} onChange={(e) => setNewUnitAlamat(e.target.value)} placeholder="Kec. Masaran, Sragen" className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px]" />
               </div>
               <div className="space-y-1">
                 <label htmlFor="u-admin-nama" className="block text-xs font-semibold">Nama Bendahara Unit</label>
-                <input id="u-admin-nama" type="text" value={newUnitAdminNama} onChange={(e) => setNewUnitAdminNama(e.target.value)} placeholder="Nama lengkap admin unit" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+                <input id="u-admin-nama" type="text" value={newUnitAdminNama} onChange={(e) => setNewUnitAdminNama(e.target.value)} placeholder="Nama lengkap admin unit" className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px]" required />
               </div>
               <div className="space-y-1">
                 <label htmlFor="u-admin-user" className="block text-xs font-semibold">Username Admin Unit</label>
-                <input id="u-admin-user" type="text" value={newUnitAdminUsername} onChange={(e) => setNewUnitAdminUsername(e.target.value)} placeholder="Contoh: BendaharaBSMasaran" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+                <input id="u-admin-user" type="text" value={newUnitAdminUsername} onChange={(e) => setNewUnitAdminUsername(e.target.value)} placeholder="Contoh: BendaharaBSMasaran" className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px]" required />
               </div>
               <div className="space-y-1">
                 <label htmlFor="u-admin-hp" className="block text-xs font-semibold">No. HP / WA (Opsional)</label>
-                <input id="u-admin-hp" type="tel" value={newUnitAdminHp} onChange={(e) => setNewUnitAdminHp(e.target.value)} placeholder="0812xxxxxxxx" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px] tab-nums" />
+                <input id="u-admin-hp" type="tel" value={newUnitAdminHp} onChange={(e) => setNewUnitAdminHp(e.target.value)} placeholder="0812xxxxxxxx" className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[42px] tab-nums" />
               </div>
-              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[42px]">
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[42px]">
                 <Plus className="w-4 h-4" aria-hidden={true} />
                 Buat Unit Baru
               </button>
@@ -1240,14 +1240,14 @@ export default function BendaharaPage() {
             )}
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar &amp; Perbandingan Unit</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Daftar &amp; Perbandingan Unit</h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[680px]">
                 <thead>
-                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                  <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Kode</th>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Nama Unit</th>
                     <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Admin Unit</th>
@@ -1257,19 +1257,19 @@ export default function BendaharaPage() {
                     <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap no-print">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e1e5e3]">
+                <tbody className="divide-y divide-[#e1e7db]">
                   {unitRecapRows.map((r) => (
                     <tr key={r.unitId}>
                       <td className="py-2.5 px-3 font-mono font-bold tab-nums">17{r.unitCode}xxxx</td>
-                      <td className="py-2.5 px-3 font-semibold text-[#0a0a0a]">
-                        {r.nama} {r.isInduk && <span className="ml-1 text-[11px] font-medium text-[#0f766e]">(Induk)</span>}
+                      <td className="py-2.5 px-3 font-semibold text-[#171d14]">
+                        {r.nama} {r.isInduk && <span className="ml-1 text-[11px] font-medium text-[#487126]">(Induk)</span>}
                       </td>
-                      <td className="py-2.5 px-3 text-[#4b5563]">
+                      <td className="py-2.5 px-3 text-[#525e4c]">
                         <div>{r.adminNama ?? "-"}</div>
                         <div className="font-mono">{r.adminUsername ? `@${r.adminUsername}` : ""}</div>
                       </td>
                       <td className="py-2.5 px-3 text-right tab-nums">{r.nasabahAktif}</td>
-                      <td className="py-2.5 px-3 text-right font-bold text-[#0f766e] tab-nums">{formatKg(r.totalBeratGram)}</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-[#487126] tab-nums">{formatKg(r.totalBeratGram)}</td>
                       <td className="py-2.5 px-3 text-center">
                         <AccountStatusBadge status={r.status} />
                       </td>
@@ -1314,7 +1314,7 @@ export default function BendaharaPage() {
                                   onConfirm: async () => setFeedback(await toggleUnitStatus(r.unitId, r.status === "aktif" ? "nonaktif" : "aktif")),
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[34px]"
+                              className="px-2.5 py-1.5 rounded border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[34px]"
                             >
                               {r.status === "aktif" ? "Nonaktifkan" : "Aktifkan"}
                             </button>
@@ -1334,12 +1334,12 @@ export default function BendaharaPage() {
       {tab === "akun" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Kelola Nasabah &amp; Akun</h1>
-            <p className="text-xs text-[#4b5563]">Tidak ada pendaftaran mandiri. Admin membuat akun dan mengelola status akun (aktif, nonaktif, arsip).</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Kelola Nasabah &amp; Akun</h1>
+            <p className="text-xs text-[#525e4c]">Tidak ada pendaftaran mandiri. Admin membuat akun dan mengelola status akun (aktif, nonaktif, arsip).</p>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Akun Baru</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">Buat Akun Baru</h2>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -1368,7 +1368,7 @@ export default function BendaharaPage() {
                   value={accName}
                   onChange={(e) => setAccName(e.target.value)}
                   placeholder="Contoh: Dwi Lestari"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                   required
                 />
               </div>
@@ -1378,7 +1378,7 @@ export default function BendaharaPage() {
                   id="acc-role"
                   value={accRole}
                   onChange={(e) => setAccRole(e.target.value as Role)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                 >
                   <option value="nasabah">Nasabah</option>
                   <option value="petugas">Petugas Timbang</option>
@@ -1392,7 +1392,7 @@ export default function BendaharaPage() {
                     id="acc-type"
                     value={accType}
                     onChange={(e) => setAccType(e.target.value as NasabahType)}
-                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                    className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                   >
                     <option value="perorangan">Perorangan</option>
                     <option value="unit">Unit / Bidang</option>
@@ -1407,7 +1407,7 @@ export default function BendaharaPage() {
                     value={accUsername}
                     onChange={(e) => setAccUsername(e.target.value)}
                     placeholder="Contoh: petugas02"
-                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                    className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                     required
                   />
                 </div>
@@ -1420,12 +1420,12 @@ export default function BendaharaPage() {
                   value={accPhone}
                   onChange={(e) => setAccPhone(e.target.value)}
                   placeholder="0812xxxxxxxx"
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                 />
               </div>
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[44px]"
               >
                 <Plus className="w-4 h-4" aria-hidden={true} />
                 Buat Akun
@@ -1457,11 +1457,11 @@ export default function BendaharaPage() {
             )}
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#1a3d4a]">Import Massal Nasabah (CSV)</h2>
-                <p className="text-xs text-[#4b5563]">Cocok untuk migrasi 208 pegawai DLH. Format kolom: <span className="font-mono">nama,tipe,no_hp</span>.</p>
+                <h2 className="text-sm font-bold text-[#1f3318]">Import Massal Nasabah (CSV)</h2>
+                <p className="text-xs text-[#525e4c]">Cocok untuk migrasi 208 pegawai DLH. Format kolom: <span className="font-mono">nama,tipe,no_hp</span>.</p>
               </div>
               <button
                 type="button"
@@ -1472,13 +1472,13 @@ export default function BendaharaPage() {
                     ["Unit Contoh", "unit", ""],
                   ])
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold min-h-[38px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e1e7db] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-xs font-semibold min-h-[38px]"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden={true} />
                 Unduh Template CSV
               </button>
             </div>
-            <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-dashed border-[#0f766e] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold text-[#0f766e] cursor-pointer min-h-[48px]">
+            <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-dashed border-[#487126] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-xs font-semibold text-[#487126] cursor-pointer min-h-[48px]">
               <Upload className="w-4 h-4" aria-hidden={true} />
               <span>Pilih File CSV untuk Diimpor</span>
               <input
@@ -1525,9 +1525,9 @@ export default function BendaharaPage() {
             )}
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar Akun ({filteredUsers.length})</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db] flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#1f3318]">Daftar Akun ({filteredUsers.length})</h2>
               <div className="flex flex-wrap gap-1.5 text-xs">
                 {(["semua", "aktif", "nonaktif", "arsip"] as const).map((st) => (
                   <button
@@ -1535,7 +1535,7 @@ export default function BendaharaPage() {
                     type="button"
                     onClick={() => setStatusFilter(st)}
                     className={`px-2.5 py-1.5 rounded-md font-medium capitalize min-h-[36px] ${
-                      statusFilter === st ? "bg-[#e6f4f1] text-[#0f766e] font-semibold" : "bg-[#f7f9f8] text-[#4b5563]"
+                      statusFilter === st ? "bg-[#ecf3e5] text-[#487126] font-semibold" : "bg-[#f1f5ec] text-[#525e4c]"
                     }`}
                   >
                     {st}
@@ -1546,7 +1546,7 @@ export default function BendaharaPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[540px]">
                 <thead>
-                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                  <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                     <th className="py-2.5 px-3 font-semibold">Nama</th>
                     <th className="py-2.5 px-3 font-semibold">ID Login</th>
                     <th className="py-2.5 px-3 font-semibold">Role</th>
@@ -1555,12 +1555,12 @@ export default function BendaharaPage() {
                     <th className="py-2.5 px-3 font-semibold text-right">Aksi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#e1e5e3]">
+                <tbody className="divide-y divide-[#e1e7db]">
                   {filteredUsers.map((u) => (
                     <tr key={u.uid}>
                       <td className="py-2.5 px-3">
-                        <div className="font-semibold text-[#0a0a0a]">{u.nama}</div>
-                        {u.statusAlasan && <div className="text-[#4b5563]">{u.statusAlasan}</div>}
+                        <div className="font-semibold text-[#171d14]">{u.nama}</div>
+                        {u.statusAlasan && <div className="text-[#525e4c]">{u.statusAlasan}</div>}
                       </td>
                       <td className="py-2.5 px-3 font-mono tab-nums">{u.noRekening ?? `@${u.username}`}</td>
                       <td className="py-2.5 px-3 capitalize">{u.role}</td>
@@ -1602,7 +1602,7 @@ export default function BendaharaPage() {
                               setNextStatus(u.statusAkun === "aktif" ? "nonaktif" : "aktif");
                               setStatusReason("");
                             }}
-                            className="px-2.5 py-1.5 rounded-md border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[36px]"
+                            className="px-2.5 py-1.5 rounded-md border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[36px]"
                           >
                             Ubah Status
                           </button>
@@ -1621,17 +1621,17 @@ export default function BendaharaPage() {
       {tab === "kas" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Kas Pengelola &amp; Penjualan Pengepul</h1>
-            <p className="text-xs text-[#4b5563]">Menggantikan sheet PENGELOLA (20% + laba pemilahan - pengeluaran) dan sheet JUAL.</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Kas Pengelola &amp; Penjualan Pengepul</h1>
+            <p className="text-xs text-[#525e4c]">Menggantikan sheet PENGELOLA (20% + laba pemilahan - pengeluaran) dan sheet JUAL.</p>
           </div>
 
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Total Masuk (20% + Laba)</div>
-              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(totalKasMasuk)}</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Total Masuk (20% + Laba)</div>
+              <div className="text-xl font-bold tab-nums text-[#487126] mt-1">{formatRupiah(totalKasMasuk)}</div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Total Pengeluaran</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Total Pengeluaran</div>
               <div className="text-xl font-bold tab-nums text-[#9a3412] mt-1">{formatRupiah(totalKasKeluar)}</div>
             </div>
             <div className="hero-civic rounded-xl p-4">
@@ -1641,8 +1641,8 @@ export default function BendaharaPage() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Laba Pemilahan / Pengeluaran</h2>
+            <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-[#1f3318]">Catat Laba Pemilahan / Pengeluaran</h2>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1656,7 +1656,7 @@ export default function BendaharaPage() {
                   aria-label="Jenis arus kas"
                   value={cashType}
                   onChange={(e) => setCashType(e.target.value as CashEntry["tipe"])}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                 >
                   <option value="laba_pemilahan">Pendapatan Laba Pemilahan (+)</option>
                   <option value="pengeluaran">Pengeluaran Operasional (-)</option>
@@ -1668,7 +1668,7 @@ export default function BendaharaPage() {
                   placeholder="Nominal (Rp)"
                   value={cashAmount}
                   onChange={(e) => setCashAmount(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                   required
                 />
                 <input
@@ -1676,17 +1676,17 @@ export default function BendaharaPage() {
                   placeholder="Keterangan"
                   value={cashNote}
                   onChange={(e) => setCashNote(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                   required
                 />
-                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[44px]">
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[44px]">
                   Simpan Catatan Kas
                 </button>
               </form>
             </section>
 
-            <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Penjualan ke Pengepul (JUAL)</h2>
+            <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+              <h2 className="text-sm font-bold text-[#1f3318]">Catat Penjualan ke Pengepul (JUAL)</h2>
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1702,7 +1702,7 @@ export default function BendaharaPage() {
                   placeholder="Nama pengepul / lapak"
                   value={saleBuyer}
                   onChange={(e) => setSaleBuyer(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                   required
                 />
                 <div className="grid grid-cols-2 gap-2">
@@ -1713,7 +1713,7 @@ export default function BendaharaPage() {
                     placeholder="Total berat (kg)"
                     value={saleKg}
                     onChange={(e) => setSaleKg(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                    className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                     required
                   />
                   <input
@@ -1723,7 +1723,7 @@ export default function BendaharaPage() {
                     placeholder="Nilai jual (Rp)"
                     value={saleValue}
                     onChange={(e) => setSaleValue(e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                    className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                     required
                   />
                 </div>
@@ -1732,27 +1732,27 @@ export default function BendaharaPage() {
                   placeholder="Keterangan singkat"
                   value={saleNote}
                   onChange={(e) => setSaleNote(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 />
-                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#1a3d4a] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]">
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#1f3318] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]">
                   Simpan Penjualan Pengepul
                 </button>
               </form>
             </section>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Buku Kas Pengelola</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Buku Kas Pengelola</h2>
             </div>
-            <ul className="divide-y divide-[#e1e5e3] text-xs">
+            <ul className="divide-y divide-[#e1e7db] text-xs">
               {state.cashEntries.map((k) => (
                 <li key={k.id} className="px-4 py-3 flex items-center justify-between gap-2">
                   <div>
-                    <div className="font-semibold text-[#0a0a0a]">{k.keterangan}</div>
-                    <div className="text-[#4b5563] tab-nums">{formatDateID(k.tanggal)} · {k.tipe}</div>
+                    <div className="font-semibold text-[#171d14]">{k.keterangan}</div>
+                    <div className="text-[#525e4c] tab-nums">{formatDateID(k.tanggal)} · {k.tipe}</div>
                   </div>
-                  <span className={`font-bold tab-nums ${k.tipe === "pengeluaran" ? "text-[#9a3412]" : "text-[#0f766e]"}`}>
+                  <span className={`font-bold tab-nums ${k.tipe === "pengeluaran" ? "text-[#9a3412]" : "text-[#487126]"}`}>
                     {k.tipe === "pengeluaran" ? `-${formatRupiah(k.nominal)}` : `+${formatRupiah(k.nominal)}`}
                   </span>
                 </li>
@@ -1760,18 +1760,18 @@ export default function BendaharaPage() {
             </ul>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap Penjualan ke Pengepul</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Rekap Penjualan ke Pengepul</h2>
             </div>
-            <ul className="divide-y divide-[#e1e5e3] text-xs">
+            <ul className="divide-y divide-[#e1e7db] text-xs">
               {state.collectorSales.map((s) => (
                 <li key={s.id} className="px-4 py-3 flex items-center justify-between gap-2">
                   <div>
-                    <div className="font-semibold text-[#0a0a0a]">{s.pengepul}</div>
-                    <div className="text-[#4b5563] tab-nums">{formatDateID(s.tanggal)} · {formatKg(s.totalBeratGram)} · {s.keterangan}</div>
+                    <div className="font-semibold text-[#171d14]">{s.pengepul}</div>
+                    <div className="text-[#525e4c] tab-nums">{formatDateID(s.tanggal)} · {formatKg(s.totalBeratGram)} · {s.keterangan}</div>
                   </div>
-                  <span className="font-bold tab-nums text-[#1a3d4a]">{formatRupiah(s.totalNilaiJual)}</span>
+                  <span className="font-bold tab-nums text-[#1f3318]">{formatRupiah(s.totalNilaiJual)}</span>
                 </li>
               ))}
             </ul>
@@ -1800,8 +1800,8 @@ export default function BendaharaPage() {
 
           <div className="no-print flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="text-lg font-bold text-[#1a3d4a]">Rekap Lengkap &amp; Cetak PDF</h1>
-              <p className="text-xs text-[#4b5563]">Total kg terkumpul per kategori, per nasabah, dan penjualan pengepul.</p>
+              <h1 className="text-lg font-bold text-[#1f3318]">Rekap Lengkap &amp; Cetak PDF</h1>
+              <p className="text-xs text-[#525e4c]">Total kg terkumpul per kategori, per nasabah, dan penjualan pengepul.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -1825,7 +1825,7 @@ export default function BendaharaPage() {
                   ];
                   downloadCsv(`rekap-bank-sampah-${recapMode}-${recapMode === "minggu" ? activeRecapFriday : recapMonth}.csv`, rows);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f7f9f8] text-[#0a0a0a] text-sm font-semibold min-h-[44px]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f1f5ec] text-[#171d14] text-sm font-semibold min-h-[44px]"
               >
                 <Download className="w-4 h-4" aria-hidden={true} />
                 Export CSV
@@ -1842,7 +1842,7 @@ export default function BendaharaPage() {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[44px]"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-sm font-semibold min-h-[44px]"
               >
                 <Printer className="w-4 h-4" aria-hidden={true} />
                 Cetak / Simpan Rekap PDF
@@ -1851,44 +1851,44 @@ export default function BendaharaPage() {
           </div>
 
           {/* Filter Periode */}
-          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <section className="no-print bg-white border border-[#e1e7db] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="space-y-1">
-              <label className="block text-xs font-semibold text-[#4b5563]">Periode Rekap</label>
-              <div className="grid grid-cols-2 p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]">
+              <label className="block text-xs font-semibold text-[#525e4c]">Periode Rekap</label>
+              <div className="grid grid-cols-2 p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db]">
                 <button
                   type="button"
                   onClick={() => setRecapMode("bulan")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "bulan" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "bulan" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Bulan
                 </button>
                 <button
                   type="button"
                   onClick={() => setRecapMode("minggu")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "minggu" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "minggu" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Minggu
                 </button>
               </div>
             </div>
             <div className="space-y-1">
-              <label htmlFor="recap-month" className="block text-xs font-semibold text-[#4b5563]">Bulan</label>
+              <label htmlFor="recap-month" className="block text-xs font-semibold text-[#525e4c]">Bulan</label>
               <input
                 id="recap-month"
                 type="month"
                 value={recapMonth}
                 onChange={(e) => setRecapMonth(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+                className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
               />
             </div>
             {recapMode === "minggu" ? (
               <div className="space-y-1">
-                <label htmlFor="recap-week" className="block text-xs font-semibold text-[#4b5563]">Minggu (Patokan Jumat)</label>
+                <label htmlFor="recap-week" className="block text-xs font-semibold text-[#525e4c]">Minggu (Patokan Jumat)</label>
                 <select
                   id="recap-week"
                   value={activeRecapFriday}
                   onChange={(e) => setRecapFriday(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[42px]"
+                  className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
                 >
                   {recapWeekOptions.map((w) => (
                     <option key={w.fridayISO} value={w.fridayISO}>{w.label}</option>
@@ -1897,8 +1897,8 @@ export default function BendaharaPage() {
               </div>
             ) : (
               <div className="space-y-1">
-                <span className="block text-xs font-semibold text-[#4b5563]">Rentang Terpilih</span>
-                <div className="px-3 py-2.5 text-xs rounded-lg bg-[#f7f9f8] border border-[#e1e5e3] font-medium truncate">
+                <span className="block text-xs font-semibold text-[#525e4c]">Rentang Terpilih</span>
+                <div className="px-3 py-2.5 text-xs rounded-lg bg-[#f1f5ec] border border-[#e1e7db] font-medium truncate">
                   {recapPeriodLabel}
                 </div>
               </div>
@@ -1910,34 +1910,34 @@ export default function BendaharaPage() {
             <div className="hero-civic rounded-xl p-4">
               <div className="text-xs opacity-90">Total Sampah Terkumpul</div>
               <div className="text-2xl font-bold tab-nums mt-1">{formatKg(recapTotalGram)}</div>
-              <div className="text-xs text-[#b7ebd9] mt-0.5">{recapDeposits.length} transaksi setoran</div>
+              <div className="text-xs text-[#d7e6c8] mt-0.5">{recapDeposits.length} transaksi setoran</div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Total Nilai Kotor (100%)</div>
-              <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalKotor)}</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Total Nilai Kotor (100%)</div>
+              <div className="text-xl font-bold tab-nums text-[#1f3318] mt-1">{formatRupiah(recapTotalKotor)}</div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Tabungan Nasabah</div>
-              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">{formatRupiah(recapTotalNasabah)}</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Tabungan Nasabah</div>
+              <div className="text-xl font-bold tab-nums text-[#487126] mt-1">{formatRupiah(recapTotalNasabah)}</div>
             </div>
-            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-              <div className="text-xs text-[#4b5563]">Dana Pengelolaan</div>
-              <div className="text-xl font-bold tab-nums text-[#1a3d4a] mt-1">{formatRupiah(recapTotalPengelola)}</div>
+            <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
+              <div className="text-xs text-[#525e4c]">Dana Pengelolaan</div>
+              <div className="text-xl font-bold tab-nums text-[#1f3318] mt-1">{formatRupiah(recapTotalPengelola)}</div>
             </div>
           </section>
 
           {/* Rekap per Kategori Sampah */}
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap Jumlah kg per Kategori ({recapPeriodLabel})</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Rekap Jumlah kg per Kategori ({recapPeriodLabel})</h2>
             </div>
             {recapByCategory.length === 0 ? (
-              <p className="p-5 text-xs text-[#4b5563] text-center">Belum ada sampah terkumpul pada periode ini.</p>
+              <p className="p-5 text-xs text-[#525e4c] text-center">Belum ada sampah terkumpul pada periode ini.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse min-w-[460px]">
                   <thead>
-                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                       <th className="py-2.5 px-3 font-semibold">Jenis Sampah</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Jml Setor</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Total Berat</th>
@@ -1945,24 +1945,24 @@ export default function BendaharaPage() {
                       <th className="py-2.5 px-3 font-semibold text-right">Nilai Kotor</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e1e5e3]">
+                  <tbody className="divide-y divide-[#e1e7db]">
                     {recapByCategory.map((c) => {
                       const pct = recapTotalGram > 0 ? ((c.beratGram / recapTotalGram) * 100).toFixed(1) : "0.0";
                       return (
                         <tr key={c.nama}>
-                          <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{c.nama}</td>
+                          <td className="py-2.5 px-3 font-medium text-[#171d14]">{c.nama}</td>
                           <td className="py-2.5 px-3 text-right tab-nums">{c.jumlahItem}x</td>
-                          <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#0f766e]">{formatKg(c.beratGram)}</td>
-                          <td className="py-2.5 px-3 text-right tab-nums text-[#4b5563]">{pct}%</td>
+                          <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#487126]">{formatKg(c.beratGram)}</td>
+                          <td className="py-2.5 px-3 text-right tab-nums text-[#525e4c]">{pct}%</td>
                           <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(c.nilaiKotor)}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="bg-[#f7f9f8] border-t border-[#e1e5e3] font-bold">
+                    <tr className="bg-[#f1f5ec] border-t border-[#e1e7db] font-bold">
                       <td className="py-2.5 px-3" colSpan={2}>Total Keseluruhan</td>
-                      <td className="py-2.5 px-3 text-right tab-nums text-[#0f766e]">{formatKg(recapTotalGram)}</td>
+                      <td className="py-2.5 px-3 text-right tab-nums text-[#487126]">{formatKg(recapTotalGram)}</td>
                       <td className="py-2.5 px-3 text-right tab-nums">100%</td>
                       <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(recapTotalKotor)}</td>
                     </tr>
@@ -1973,17 +1973,17 @@ export default function BendaharaPage() {
           </section>
 
           {/* Rekap per Nasabah */}
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3]">
-              <h2 className="text-sm font-bold text-[#1a3d4a]">Rekap per Nasabah ({recapPeriodLabel})</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db]">
+              <h2 className="text-sm font-bold text-[#1f3318]">Rekap per Nasabah ({recapPeriodLabel})</h2>
             </div>
             {recapByNasabah.length === 0 ? (
-              <p className="p-5 text-xs text-[#4b5563] text-center">Belum ada transaksi nasabah pada periode ini.</p>
+              <p className="p-5 text-xs text-[#525e4c] text-center">Belum ada transaksi nasabah pada periode ini.</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse min-w-[540px]">
                   <thead>
-                    <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
                       <th className="py-2.5 px-3 font-semibold">Rekening</th>
                       <th className="py-2.5 px-3 font-semibold">Nama Nasabah</th>
                       <th className="py-2.5 px-3 font-semibold text-right">Setor</th>
@@ -1993,15 +1993,15 @@ export default function BendaharaPage() {
                       <th className="py-2.5 px-3 font-semibold text-right">Saldo Kini</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#e1e5e3]">
+                  <tbody className="divide-y divide-[#e1e7db]">
                     {recapByNasabah.map((n) => (
                       <tr key={n.noRekening}>
                         <td className="py-2.5 px-3 font-mono tab-nums">{n.noRekening}</td>
-                        <td className="py-2.5 px-3 font-medium text-[#0a0a0a]">{n.nama}</td>
+                        <td className="py-2.5 px-3 font-medium text-[#171d14]">{n.nama}</td>
                         <td className="py-2.5 px-3 text-right tab-nums">{n.trxCount}x</td>
                         <td className="py-2.5 px-3 text-right font-semibold tab-nums">{formatKg(n.beratGram)}</td>
                         <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(n.kotor)}</td>
-                        <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#0f766e]">{formatRupiah(n.nasabah80)}</td>
+                        <td className="py-2.5 px-3 text-right font-bold tab-nums text-[#487126]">{formatRupiah(n.nasabah80)}</td>
                         <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(n.saldo)}</td>
                       </tr>
                     ))}
@@ -2012,29 +2012,29 @@ export default function BendaharaPage() {
           </section>
 
           {/* Ringkasan Penjualan ke Pengepul */}
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div>
-              <div className="font-bold text-[#1a3d4a]">Penjualan ke Pengepul ({recapPeriodLabel})</div>
-              <div className="text-[#4b5563] mt-0.5">{recapSales.length} transaksi penjualan tercatat</div>
+              <div className="font-bold text-[#1f3318]">Penjualan ke Pengepul ({recapPeriodLabel})</div>
+              <div className="text-[#525e4c] mt-0.5">{recapSales.length} transaksi penjualan tercatat</div>
             </div>
             <div className="flex items-center gap-5 tab-nums">
               <div>
-                <div className="text-[#4b5563]">Berat Terjual</div>
+                <div className="text-[#525e4c]">Berat Terjual</div>
                 <div className="font-bold text-sm">{formatKg(recapSalesGram)}</div>
               </div>
               <div className="text-right">
-                <div className="text-[#4b5563]">Total Nilai Jual</div>
-                <div className="font-bold text-sm text-[#1a3d4a]">{formatRupiah(recapSalesValue)}</div>
+                <div className="text-[#525e4c]">Total Nilai Jual</div>
+                <div className="font-bold text-sm text-[#1f3318]">{formatRupiah(recapSalesValue)}</div>
               </div>
             </div>
           </section>
 
           {/* Rekap Tahunan / Tren 12 Bulan */}
-          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+          <section className="no-print bg-white border border-[#e1e7db] rounded-xl p-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-sm font-bold text-[#1a3d4a]">Tren 12 Bulan ({yearlyYear})</h2>
-                <p className="text-xs text-[#4b5563]">
+                <h2 className="text-sm font-bold text-[#1f3318]">Tren 12 Bulan ({yearlyYear})</h2>
+                <p className="text-xs text-[#525e4c]">
                   Total tahun {yearlyYear}: <strong>{formatKg(yearlyTotalBerat)}</strong> | Tabungan: <strong>{formatRupiah(yearlyTotalTabungan)}</strong> | Jual pengepul: <strong>{formatRupiah(yearlyTotalPenjualan)}</strong>
                 </p>
               </div>
@@ -2043,13 +2043,13 @@ export default function BendaharaPage() {
                   aria-label="Pilih tahun tren"
                   value={yearlyYear}
                   onChange={(e) => setYearlyYear(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px]"
                 >
                   <option value="2025">2025</option>
                   <option value="2026">2026</option>
                   <option value="2027">2027</option>
                 </select>
-                <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] text-xs">
+                <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] text-xs">
                   {(
                     [
                       ["berat", "Berat"],
@@ -2062,7 +2062,7 @@ export default function BendaharaPage() {
                       type="button"
                       onClick={() => setYearlyMetric(k)}
                       className={`px-2.5 py-1 rounded font-semibold min-h-[28px] ${
-                        yearlyMetric === k ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"
+                        yearlyMetric === k ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"
                       }`}
                     >
                       {lbl}
@@ -2071,14 +2071,14 @@ export default function BendaharaPage() {
                 </div>
               </div>
             </div>
-            <div className="grid grid-cols-12 gap-1.5 items-end h-36 pt-2 border-b border-[#e1e5e3]" role="img" aria-label="Grafik tren tahunan 12 bulan">
+            <div className="grid grid-cols-12 gap-1.5 items-end h-36 pt-2 border-b border-[#e1e7db]" role="img" aria-label="Grafik tren tahunan 12 bulan">
               {yearlyData.map((b) => {
                 const val = yearlyMetric === "berat" ? b.beratGram : yearlyMetric === "tabungan" ? b.tabungan : b.penjualan;
                 const pct = val > 0 ? Math.max(Math.round((val / yearlyMax) * 100), 8) : 2;
                 return (
                   <div key={b.label} className="flex flex-col items-center justify-end h-full">
                     <div
-                      className={`w-full rounded-t transition-all ${val > 0 ? "bg-[#0f766e]" : "bg-[#e1e5e3]"}`}
+                      className={`w-full rounded-t transition-all ${val > 0 ? "bg-[#487126]" : "bg-[#e1e7db]"}`}
                       style={{ height: `${pct}%` }}
                       title={`${b.label}: ${formatKg(b.beratGram)} | Tabungan ${formatRupiah(b.tabungan)} | Jual ${formatRupiah(b.penjualan)}`}
                     />
@@ -2086,19 +2086,19 @@ export default function BendaharaPage() {
                 );
               })}
             </div>
-            <div className="grid grid-cols-12 gap-1.5 text-center text-[11px] text-[#4b5563]">
+            <div className="grid grid-cols-12 gap-1.5 text-center text-[11px] text-[#525e4c]">
               {yearlyData.map((b) => (
                 <span key={b.label}>{b.label}</span>
               ))}
             </div>
           </section>
 
-          <footer className="bg-[#f7f9f8] border border-[#e1e5e3] rounded-xl p-4 text-xs text-[#4b5563] space-y-1.5">
-            <p className="font-semibold text-[#0a0a0a]">Catatan Rekap Bendahara:</p>
+          <footer className="bg-[#f1f5ec] border border-[#e1e7db] rounded-xl p-4 text-xs text-[#525e4c] space-y-1.5">
+            <p className="font-semibold text-[#171d14]">Catatan Rekap Bendahara:</p>
             <p>
               Seluruh angka berat (kg) dan nominal berasal dari transaksi terkunci (harga snapshot saat penimbangan) dengan skema bagi hasil 80% hak nasabah dan 20% dana operasional pengelolaan bank sampah.
             </p>
-            <div className="pt-1 border-t border-[#e1e5e3] flex flex-wrap justify-between gap-2 tab-nums">
+            <div className="pt-1 border-t border-[#e1e7db] flex flex-wrap justify-between gap-2 tab-nums">
               <span>Dicetak: {formatDateTimeID(new Date())}</span>
               <span>Kode Verifikasi: <strong>{recapVerifyCode}</strong></span>
             </div>
@@ -2110,12 +2110,12 @@ export default function BendaharaPage() {
       {tab === "audit" && (
         <div className="space-y-4">
           <div>
-            <h1 className="text-lg font-bold text-[#1a3d4a]">Jurnal Koreksi &amp; Audit Logs</h1>
-            <p className="text-xs text-[#4b5563]">Transaksi lama tidak boleh diedit/dihapus. Perbaikan dilakukan lewat jurnal penyesuaian.</p>
+            <h1 className="text-lg font-bold text-[#1f3318]">Jurnal Koreksi &amp; Audit Logs</h1>
+            <p className="text-xs text-[#525e4c]">Transaksi lama tidak boleh diedit/dihapus. Perbaikan dilakukan lewat jurnal penyesuaian.</p>
           </div>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Jurnal Penyesuaian</h2>
+          <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
+            <h2 className="text-sm font-bold text-[#1f3318]">Buat Jurnal Penyesuaian</h2>
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -2129,7 +2129,7 @@ export default function BendaharaPage() {
                 aria-label="Pilih nasabah koreksi"
                 value={adjNasabahId}
                 onChange={(e) => setAdjNasabahId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
                 required
               >
                 <option value="">-- Nasabah --</option>
@@ -2143,7 +2143,7 @@ export default function BendaharaPage() {
                 placeholder="Selisih (+/- Rp)"
                 value={adjAmount}
                 onChange={(e) => setAdjAmount(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px] tab-nums"
+                className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px] tab-nums"
                 required
               />
               <input
@@ -2151,19 +2151,19 @@ export default function BendaharaPage() {
                 placeholder="Alasan wajib"
                 value={adjReason}
                 onChange={(e) => setAdjReason(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 required
               />
-              <button type="submit" className="px-4 py-2.5 rounded-lg bg-[#1a3d4a] text-white text-xs font-semibold min-h-[44px]">
+              <button type="submit" className="px-4 py-2.5 rounded-lg bg-[#1f3318] text-white text-xs font-semibold min-h-[44px]">
                 Simpan Koreksi
               </button>
             </form>
           </section>
 
-          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-[#1a3d4a]">Audit Logs ({filteredAuditLogs.length})</h2>
+                <h2 className="text-sm font-bold text-[#1f3318]">Audit Logs ({filteredAuditLogs.length})</h2>
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
                   <Lock className="w-3 h-3" aria-hidden={true} />
                   Otomatis · Tidak dapat dihapus
@@ -2179,7 +2179,7 @@ export default function BendaharaPage() {
                     setAuditPage(1);
                   }}
                   placeholder="Cari aksi, nama, ringkasan..."
-                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px] w-full sm:w-52"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px] w-full sm:w-52"
                 />
                 <input
                   id="audit-date"
@@ -2190,7 +2190,7 @@ export default function BendaharaPage() {
                     setAuditDateFilter(e.target.value);
                     setAuditPage(1);
                   }}
-                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px]"
                 />
                 {(auditDateFilter || auditQuery) && (
                   <button
@@ -2200,7 +2200,7 @@ export default function BendaharaPage() {
                       setAuditQuery("");
                       setAuditPage(1);
                     }}
-                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e5e3] hover:bg-[#f3f5f4] min-h-[36px]"
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e7db] hover:bg-[#f6f8f4] min-h-[36px]"
                   >
                     Reset
                   </button>
@@ -2208,10 +2208,10 @@ export default function BendaharaPage() {
               </div>
             </div>
             {filteredAuditLogs.length === 0 ? (
-              <p className="p-6 text-sm text-[#4b5563] text-center">Tidak ada catatan log yang cocok.</p>
+              <p className="p-6 text-sm text-[#525e4c] text-center">Tidak ada catatan log yang cocok.</p>
             ) : (
               <>
-                <ul className="divide-y divide-[#e1e5e3]">
+                <ul className="divide-y divide-[#e1e7db]">
                   {paginatedAuditLogs.map((log) => {
                     const actor = state.users.find((u) => u.uid === log.actorUid);
                     const meta = AUDIT_ACTION_META[log.action] ?? {
@@ -2219,21 +2219,21 @@ export default function BendaharaPage() {
                       className: "bg-slate-100 text-slate-700 border-slate-200",
                     };
                     return (
-                      <li key={log.id} className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2 hover:bg-[#f7f9f8] transition-colors">
+                      <li key={log.id} className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2 hover:bg-[#f1f5ec] transition-colors">
                         <div className="space-y-1 min-w-0">
                           <div className="flex flex-wrap items-center gap-2 text-xs">
                             <span className={`inline-flex items-center px-2 py-0.5 rounded border font-semibold ${meta.className}`}>
                               {meta.label}
                             </span>
-                            <span className="font-medium text-[#3a3a3c]">
+                            <span className="font-medium text-[#35402f]">
                               {actor ? actor.nama : "Sistem"}
                             </span>
-                            <span className="text-[#4b5563] capitalize">({log.actorRole})</span>
+                            <span className="text-[#525e4c] capitalize">({log.actorRole})</span>
                           </div>
-                          <p className="text-sm text-[#0a0a0a] leading-snug">{log.summary}</p>
+                          <p className="text-sm text-[#171d14] leading-snug">{log.summary}</p>
                         </div>
-                        <div className="text-xs text-[#4b5563] tab-nums shrink-0 sm:text-right">
-                          <div className="font-semibold text-[#1a3d4a]">{formatDateID(log.timestamp)}</div>
+                        <div className="text-xs text-[#525e4c] tab-nums shrink-0 sm:text-right">
+                          <div className="font-semibold text-[#1f3318]">{formatDateID(log.timestamp)}</div>
                           <div>{formatDateTimeID(log.timestamp).split(", ")[1] ?? ""}</div>
                         </div>
                       </li>
@@ -2241,8 +2241,8 @@ export default function BendaharaPage() {
                   })}
                 </ul>
                 {filteredAuditLogs.length > AUDIT_PAGE_SIZE && (
-                  <div className="px-4 py-3 border-t border-[#e1e5e3] bg-[#f7f9f8] flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="text-[#4b5563] tab-nums">
+                  <div className="px-4 py-3 border-t border-[#e1e7db] bg-[#f1f5ec] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="text-[#525e4c] tab-nums">
                       Menampilkan {(safeAuditPage - 1) * AUDIT_PAGE_SIZE + 1} sampai{" "}
                       {Math.min(safeAuditPage * AUDIT_PAGE_SIZE, filteredAuditLogs.length)} dari {filteredAuditLogs.length} log
                     </span>
@@ -2251,18 +2251,18 @@ export default function BendaharaPage() {
                         type="button"
                         disabled={safeAuditPage <= 1}
                         onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[36px]"
                       >
                         Sebelumnya
                       </button>
-                      <span className="font-semibold text-[#1a3d4a] tab-nums">
+                      <span className="font-semibold text-[#1f3318] tab-nums">
                         {safeAuditPage} / {auditTotalPages}
                       </span>
                       <button
                         type="button"
                         disabled={safeAuditPage >= auditTotalPages}
                         onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[36px]"
                       >
                         Berikutnya
                       </button>
@@ -2291,14 +2291,14 @@ export default function BendaharaPage() {
               setFeedback(res);
               if (res.ok) setStatusModalUid(null);
             }}
-            className="w-full max-w-md bg-white rounded-xl border border-[#e1e5e3] p-5 space-y-4"
+            className="w-full max-w-md bg-white rounded-xl border border-[#e1e7db] p-5 space-y-4"
           >
-            <h2 id="modal-status-title" className="text-base font-bold text-[#1a3d4a]">Ubah Status Akun</h2>
+            <h2 id="modal-status-title" className="text-base font-bold text-[#1f3318]">Ubah Status Akun</h2>
             <select
               aria-label="Pilih status baru"
               value={nextStatus}
               onChange={(e) => setNextStatus(e.target.value as AccountStatus)}
-              className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
             >
               <option value="aktif">Aktif</option>
               <option value="nonaktif">Nonaktif</option>
@@ -2309,13 +2309,13 @@ export default function BendaharaPage() {
               value={statusReason}
               onChange={(e) => setStatusReason(e.target.value)}
               placeholder="Alasan perubahan status (wajib untuk nonaktif/arsip)"
-              className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg"
+              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg"
             />
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setStatusModalUid(null)} className="px-4 py-2 rounded-lg border border-[#e1e5e3] text-xs font-semibold min-h-[40px]">
+              <button type="button" onClick={() => setStatusModalUid(null)} className="px-4 py-2 rounded-lg border border-[#e1e7db] text-xs font-semibold min-h-[40px]">
                 Batal
               </button>
-              <button type="submit" className="px-4 py-2 rounded-lg bg-[#0f766e] text-white text-xs font-semibold min-h-[40px]">
+              <button type="submit" className="px-4 py-2 rounded-lg bg-[#487126] text-white text-xs font-semibold min-h-[40px]">
                 Simpan Status
               </button>
             </div>

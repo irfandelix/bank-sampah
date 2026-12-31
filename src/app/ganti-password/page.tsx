@@ -46,15 +46,15 @@ export default function GantiPasswordPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4] p-4">
-      <section className="w-full max-w-md bg-white border border-[#e1e5e3] rounded-xl p-6 space-y-4">
+    <main className="min-h-screen flex items-center justify-center bg-[#f6f8f4] p-4">
+      <section className="w-full max-w-md bg-white border border-[#e1e7db] rounded-2xl p-6 space-y-4">
         <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-lg bg-[#e6f4f1] text-[#0f766e] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-[#ecf3e5] text-[#487126] flex items-center justify-center">
             <KeyRound className="w-5 h-5" aria-hidden={true} />
           </div>
           <div>
-            <h1 className="text-base font-bold text-[#1a3d4a]">Wajib Ganti Password</h1>
-            <p className="text-xs text-[#4b5563]">Login pertama untuk {currentUser.nama}</p>
+            <h1 className="text-base font-bold text-[#1f3318]">Wajib Ganti Password</h1>
+            <p className="text-xs text-[#525e4c]">Login pertama untuk {currentUser.nama}</p>
           </div>
         </div>
 
@@ -67,7 +67,7 @@ export default function GantiPasswordPage() {
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 placeholder="Minimal 6 karakter"
                 required
               />
@@ -75,7 +75,7 @@ export default function GantiPasswordPage() {
                 type="button"
                 onClick={() => setShowNew((v) => !v)}
                 aria-label={showNew ? "Sembunyikan password baru" : "Tampilkan password baru"}
-                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#4b5563] hover:text-[#0f766e] min-w-[44px]"
+                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#525e4c] hover:text-[#487126] min-w-[44px]"
               >
                 {showNew ? <EyeOff className="w-4 h-4" aria-hidden={true} /> : <Eye className="w-4 h-4" aria-hidden={true} />}
               </button>
@@ -89,7 +89,7 @@ export default function GantiPasswordPage() {
                 type={showConfirm ? "text" : "password"}
                 value={confirm}
                 onChange={(e) => setConfirm(e.target.value)}
-                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 placeholder="Ulangi password baru"
                 required
               />
@@ -97,7 +97,7 @@ export default function GantiPasswordPage() {
                 type="button"
                 onClick={() => setShowConfirm((v) => !v)}
                 aria-label={showConfirm ? "Sembunyikan konfirmasi password" : "Tampilkan konfirmasi password"}
-                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#4b5563] hover:text-[#0f766e] min-w-[44px]"
+                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#525e4c] hover:text-[#487126] min-w-[44px]"
               >
                 {showConfirm ? <EyeOff className="w-4 h-4" aria-hidden={true} /> : <Eye className="w-4 h-4" aria-hidden={true} />}
               </button>
@@ -107,7 +107,7 @@ export default function GantiPasswordPage() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] disabled:opacity-75 text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] disabled:opacity-75 text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2"
           >
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden={true} />}
             {isSubmitting ? "Menyimpan password..." : "Simpan & Lanjutkan"}
@@ -115,7 +115,7 @@ export default function GantiPasswordPage() {
           <button
             type="button"
             onClick={async () => { await logout(); router.replace("/login"); }}
-            className="w-full py-2 px-4 rounded-lg border border-[#e1e5e3] text-xs font-medium text-[#4b5563] min-h-[40px]"
+            className="w-full py-2 px-4 rounded-lg border border-[#e1e7db] text-xs font-medium text-[#525e4c] min-h-[40px]"
           >
             Batal &amp; Keluar
           </button>

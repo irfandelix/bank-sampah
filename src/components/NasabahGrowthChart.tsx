@@ -36,9 +36,9 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
 
   if (monthly.length === 0) {
     return (
-      <section className="bg-white border border-[#e1e5e3] rounded-xl p-4">
-        <h2 className="text-sm font-bold text-[#1a3d4a]">Grafik Setoran Bulanan</h2>
-        <p className="text-xs text-[#4b5563] mt-2">Belum ada data setoran untuk ditampilkan.</p>
+      <section className="bg-white border border-[#e1e7db] rounded-xl p-4">
+        <h2 className="text-sm font-bold text-[#1f3318]">Grafik Setoran Bulanan</h2>
+        <p className="text-xs text-[#525e4c] mt-2">Belum ada data setoran untuk ditampilkan.</p>
       </section>
     );
   }
@@ -63,20 +63,20 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
       : null;
 
   return (
-    <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+    <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="text-sm font-bold text-[#1a3d4a]">Grafik Setoran &amp; Pertumbuhan Bulanan</h2>
-          <p className="text-xs text-[#4b5563]">Pantau jumlah kg terjual dan tabungan bersih tiap bulan.</p>
+          <h2 className="text-sm font-bold text-[#1f3318]">Grafik Setoran &amp; Pertumbuhan Bulanan</h2>
+          <p className="text-xs text-[#525e4c]">Pantau jumlah kg terjual dan tabungan bersih tiap bulan.</p>
         </div>
-        <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3]" role="tablist" aria-label="Pilih metrik grafik">
+        <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db]" role="tablist" aria-label="Pilih metrik grafik">
           <button
             type="button"
             role="tab"
             aria-selected={metric === "berat"}
             onClick={() => setMetric("berat")}
             className={`px-3 py-1.5 text-xs font-semibold rounded min-h-[34px] ${
-              metric === "berat" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"
+              metric === "berat" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"
             }`}
           >
             Berat (kg)
@@ -87,7 +87,7 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
             aria-selected={metric === "rupiah"}
             onClick={() => setMetric("rupiah")}
             className={`px-3 py-1.5 text-xs font-semibold rounded min-h-[34px] ${
-              metric === "rupiah" ? "bg-white text-[#0f766e] border border-[#e1e5e3]" : "text-[#4b5563]"
+              metric === "rupiah" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"
             }`}
           >
             Tabungan (Rp)
@@ -96,13 +96,13 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
       </div>
 
       {/* Ringkasan Bulan Terakhir vs Bulan Sebelumnya */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-[#f7f9f8] border border-[#e1e5e3] text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg bg-[#f1f5ec] border border-[#e1e7db] text-xs">
         <div>
-          <span className="text-[#4b5563]">Bulan terakhir ({latest.label}): </span>
-          <strong className="text-[#1a3d4a] tab-nums">
+          <span className="text-[#525e4c]">Bulan terakhir ({latest.label}): </span>
+          <strong className="text-[#1f3318] tab-nums">
             {metric === "berat" ? formatKg(latest.beratGram) : formatRupiah(latest.nasabah80)}
           </strong>
-          <span className="text-[#4b5563] ml-1">({latest.count} setoran)</span>
+          <span className="text-[#525e4c] ml-1">({latest.count} setoran)</span>
         </div>
         {deltaVal !== null ? (
           <span
@@ -122,24 +122,24 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
             {deltaPct !== null ? ` (${deltaPct >= 0 ? "+" : ""}${deltaPct}%)` : ""} vs {prev?.label}
           </span>
         ) : (
-          <span className="text-[#4b5563]">Belum ada bulan pembanding</span>
+          <span className="text-[#525e4c]">Belum ada bulan pembanding</span>
         )}
       </div>
 
       {/* Responsive Bar Chart */}
-      <div className="grid grid-flow-col auto-cols-fr gap-3 items-end pt-2 h-40 border-b border-[#e1e5e3]" role="img" aria-label="Grafik batang setoran nasabah per bulan">
+      <div className="grid grid-flow-col auto-cols-fr gap-3 items-end pt-2 h-40 border-b border-[#e1e7db]" role="img" aria-label="Grafik batang setoran nasabah per bulan">
         {monthly.map((m) => {
           const val = metric === "berat" ? m.beratGram : m.nasabah80;
           const pct = Math.max(Math.round((val / maxValue) * 100), 8);
           const isLatest = m.key === latest.key;
           return (
             <div key={m.key} className="flex flex-col items-center justify-end h-full gap-1.5 min-w-0">
-              <span className="text-xs font-semibold tab-nums text-[#0a0a0a] truncate max-w-full">
+              <span className="text-xs font-semibold tab-nums text-[#171d14] truncate max-w-full">
                 {metric === "berat" ? formatKg(m.beratGram) : formatRupiah(m.nasabah80)}
               </span>
               <div
                 className={`w-full max-w-[64px] rounded-t-md transition-all ${
-                  isLatest ? "bg-[#0f766e]" : "bg-[#99d5c9]"
+                  isLatest ? "bg-[#487126]" : "bg-[#99d5c9]"
                 }`}
                 style={{ height: `${pct}%` }}
                 title={`${m.label}: ${formatKg(m.beratGram)} · ${formatRupiah(m.nasabah80)}`}
@@ -148,7 +148,7 @@ export function NasabahGrowthChart({ deposits }: { deposits: DepositTransaction[
           );
         })}
       </div>
-      <div className="grid grid-flow-col auto-cols-fr gap-3 text-center text-xs text-[#4b5563]">
+      <div className="grid grid-flow-col auto-cols-fr gap-3 text-center text-xs text-[#525e4c]">
         {monthly.map((m) => (
           <div key={m.key} className="truncate font-medium">
             {m.label}

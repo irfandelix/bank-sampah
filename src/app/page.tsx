@@ -20,8 +20,8 @@ export default function HomePage() {
   }, [currentUser, hydrated, router]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4] p-4">
-      <p className="text-sm text-[#4b5563]">Memuat halaman...</p>
+    <main className="min-h-screen flex items-center justify-center bg-[#f6f8f4] p-4">
+      <p className="text-sm text-[#525e4c]">Memuat halaman...</p>
     </main>
   );
 }

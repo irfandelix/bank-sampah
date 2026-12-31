@@ -1,18 +1,19 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #f3f5f4;
+  --bg-page: #f6f8f4;
   --bg-card: #ffffff;
-  --bg-surface: #f7f9f8;
-  --border-hairline: #e1e5e3;
-  --ink: #0a0a0a;
-  --ink-strong: #1a3d4a;
-  --ink-muted: #4b5563;
-  --civic-primary: #0f766e;
-  --civic-primary-hover: #0d645d;
-  --civic-emerald: #1ba673;
-  --civic-hero-from: #1a3d4a;
-  --civic-hero-to: #2d5a4f;
+  --bg-surface: #f1f5ec;
+  --border-hairline: #e1e7db;
+  --ink: #171d14;
+  --ink-strong: #1f3318;
+  --ink-muted: #525e4c;
+  --civic-primary: #487126;
+  --civic-primary-hover: #3a5c1e;
+  --civic-emerald: #5f8c36;
+  --civic-soft: #ecf3e5;
+  --civic-hero-from: #4e7929;
+  --civic-hero-to: #3a5c1e;
 }
 
 @layer base {
@@ -27,13 +28,13 @@
     color: var(--ink);
     font-family: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     caret-color: var(--civic-primary);
-    scrollbar-color: #b8c4c0 transparent;
+    scrollbar-color: #c2cdb8 transparent;
     overflow-x: clip;
   }
 
   ::selection {
-    background-color: #cceae4;
-    color: #0d3b38;
+    background-color: #dce9cf;
+    color: #1f3318;
   }
 
   h1,

@@ -5,7 +5,7 @@ import type { CarryForwardRow } from "@/lib/pricing";
 export function FridayStepChart({ rows }: { rows: CarryForwardRow[] }) {
   const valid = rows.filter((r) => r.hargaPerKg !== null);
   if (valid.length === 0) {
-    return <p className="text-xs text-[#4b5563] py-4">Belum ada riwayat harga untuk bulan ini.</p>;
+    return <p className="text-xs text-[#525e4c] py-4">Belum ada riwayat harga untuk bulan ini.</p>;
   }
 
   const values = valid.map((r) => r.hargaPerKg as number);
@@ -44,8 +44,8 @@ export function FridayStepChart({ rows }: { rows: CarryForwardRow[] }) {
       role="img"
       aria-label="Grafik tangga harga acuan mingguan berpatokan hari Jumat"
     >
-      <line x1={padX} y1={padY + innerH} x2={width - padX} y2={padY + innerH} stroke="#e1e5e3" strokeWidth="1" />
-      <path d={pathParts.join(" ")} fill="none" stroke="#0f766e" strokeWidth="2.5" strokeLinejoin="round" />
+      <line x1={padX} y1={padY + innerH} x2={width - padX} y2={padY + innerH} stroke="#e1e7db" strokeWidth="1" />
+      <path d={pathParts.join(" ")} fill="none" stroke="#487126" strokeWidth="2.5" strokeLinejoin="round" />
       {rows.map((row, idx) => {
         if (row.hargaPerKg === null) return null;
         const x = xAt(idx);
@@ -56,11 +56,11 @@ export function FridayStepChart({ rows }: { rows: CarryForwardRow[] }) {
               cx={x}
               cy={y}
               r="4.5"
-              fill={row.isCarryForward ? "#ffffff" : "#0f766e"}
-              stroke="#0f766e"
+              fill={row.isCarryForward ? "#ffffff" : "#487126"}
+              stroke="#487126"
               strokeWidth="2"
             />
-            <text x={x} y={height - 4} textAnchor="middle" fontSize="11" fill="#4b5563">
+            <text x={x} y={height - 4} textAnchor="middle" fontSize="11" fill="#525e4c">
               M{row.weekNumber}
             </text>
           </g>
