@@ -28,9 +28,9 @@ export async function POST(req: NextRequest) {
   const mode = body.mode === "pengurus" ? "pengurus" : "nasabah";
   if (!identifier || !password) return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
 
-  const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  const apiKey = process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
   if (!apiKey) {
-    return jsonNoStore({ ok: false, message: "NEXT_PUBLIC_FIREBASE_API_KEY belum tersedia." }, 503);
+    return jsonNoStore({ ok: false, message: "FIREBASE_WEB_API_KEY belum tersedia." }, 503);
   }
 
   try {
