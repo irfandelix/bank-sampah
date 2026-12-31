@@ -18,7 +18,7 @@ export default function GantiPasswordPage() {
 
   if (!currentUser) return null;
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     if (newPassword.trim().length < 6) {
@@ -29,7 +29,7 @@ export default function GantiPasswordPage() {
       setError("Konfirmasi password tidak sama");
       return;
     }
-    const res = changePassword(newPassword);
+    const res = await changePassword(newPassword);
     if (!res.ok) {
       setError(res.message);
       return;
@@ -84,7 +84,7 @@ export default function GantiPasswordPage() {
           </button>
           <button
             type="button"
-            onClick={() => { logout(); router.replace("/login"); }}
+            onClick={async () => { await logout(); router.replace("/login"); }}
             className="w-full py-2 px-4 rounded-lg border border-[#e1e5e3] text-xs font-medium text-[#4b5563] min-h-[40px]"
           >
             Batal &amp; Keluar

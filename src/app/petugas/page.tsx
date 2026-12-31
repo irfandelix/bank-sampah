@@ -96,14 +96,14 @@ export default function PetugasPage() {
     setRows((prev) => (prev.length === 1 ? prev : prev.filter((r) => r.rowId !== rowId)));
   }
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFeedback(null);
     const items = rows.map((r) => ({
       sampahId: r.sampahId,
       beratGram: kgToGram(Number.parseFloat(r.beratKg.replace(",", ".")) || 0),
     }));
-    const res = createDeposit(nasabahId, items);
+    const res = await createDeposit(nasabahId, items);
     setFeedback(res);
     if (res.ok) {
       setLastSavedTx(res.tx ?? null);
@@ -120,7 +120,7 @@ export default function PetugasPage() {
       navItems={NAV_ITEMS}
       activeTab={tab}
       onTabChange={setTab}
-      onLogout={() => { logout(); router.replace("/login"); }}
+      onLogout={async () => { await logout(); router.replace("/login"); }}
     >
       {feedback && (
         <div

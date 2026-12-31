@@ -120,9 +120,9 @@ export default function NasabahPage() {
     );
   }
 
-  function handleWithdrawSubmit(e: React.FormEvent) {
+  async function handleWithdrawSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const res = requestWithdrawal(withdrawNote);
+    const res = await requestWithdrawal(withdrawNote);
     setFeedback(res);
     if (res.ok) {
       setWithdrawNote("");
@@ -145,7 +145,7 @@ export default function NasabahPage() {
       navItems={NAV_ITEMS}
       activeTab={tab}
       onTabChange={setTab}
-      onLogout={() => { logout(); router.replace("/login"); }}
+      onLogout={async () => { await logout(); router.replace("/login"); }}
     >
       {/* Print-Only Header */}
       <div className="print-only hidden border-b border-slate-300 pb-3 mb-4">

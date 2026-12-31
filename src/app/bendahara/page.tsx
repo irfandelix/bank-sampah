@@ -70,6 +70,7 @@ export default function BendaharaPage() {
   const {
     state,
     hydrated,
+    isLiveFirebase,
     currentUser,
     logout,
     resetDemoData,
@@ -360,8 +361,8 @@ export default function BendaharaPage() {
       navItems={navItems}
       activeTab={tab}
       onTabChange={setTab}
-      onLogout={() => { logout(); router.replace("/login"); }}
-      onResetDemo={() => { resetDemoData(); router.replace("/login"); }}
+      onLogout={async () => { await logout(); router.replace("/login"); }}
+      onResetDemo={isLiveFirebase ? undefined : () => { resetDemoData(); router.replace("/login"); }}
     >
       {feedback && (
         <div
@@ -510,14 +511,14 @@ export default function BendaharaPage() {
                         <span className="text-sm font-bold tab-nums text-[#1a3d4a] mr-1">{formatRupiah(n?.saldo ?? w.nominal)}</span>
                         <button
                           type="button"
-                          onClick={() => setFeedback(approveWithdrawal(w.id))}
+                          onClick={async () => setFeedback(await approveWithdrawal(w.id))}
                           className="px-3 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold min-h-[40px]"
                         >
                           Setujui (Saldo → 0)
                         </button>
                         <button
                           type="button"
-                          onClick={() => setFeedback(rejectWithdrawal(w.id, "Dibatalkan bendahara"))}
+                          onClick={async () => setFeedback(await rejectWithdrawal(w.id, "Dibatalkan bendahara"))}
                           className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold min-h-[40px]"
                         >
                           Tolak
@@ -545,9 +546,9 @@ export default function BendaharaPage() {
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Proses Langsung (Lapor WA / Tatap Muka)</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = directWithdrawal(wdNasabahId, wdNote);
+                const res = await directWithdrawal(wdNasabahId, wdNote);
                 setFeedback(res);
                 if (res.ok) { setWdNasabahId(""); setWdNote(""); }
               }}
@@ -654,9 +655,9 @@ export default function BendaharaPage() {
               <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Update Harga Barang Bekas (Transaksi Lama Tetap Aman)</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = updateCategoryPrice(priceCatId, Number.parseInt(newPrice, 10), priceDate, priceNote);
+                const res = await updateCategoryPrice(priceCatId, Number.parseInt(newPrice, 10), priceDate, priceNote);
                 setFeedback(res);
                 if (res.ok) { setNewPrice(""); setPriceNote(""); }
               }}
@@ -779,9 +780,9 @@ export default function BendaharaPage() {
             </div>
 
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = addCategory(newCatName, Number.parseInt(newCatPrice, 10));
+                const res = await addCategory(newCatName, Number.parseInt(newCatPrice, 10));
                 setFeedback(res);
                 if (res.ok) {
                   setNewCatName("");
@@ -869,8 +870,8 @@ export default function BendaharaPage() {
                             <div className="inline-flex gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => {
-                                  const res = renameCategory(cat.id, editingCatName);
+                                onClick={async () => {
+                                  const res = await renameCategory(cat.id, editingCatName);
                                   setFeedback(res);
                                   if (res.ok) setEditingCatId(null);
                                 }}
@@ -902,7 +903,7 @@ export default function BendaharaPage() {
                                 type="button"
                                 disabled={usageCount > 0}
                                 title={usageCount > 0 ? "Tidak bisa dihapus karena sudah dipakai di transaksi" : "Hapus kategori"}
-                                onClick={() => setFeedback(deleteCategory(cat.id))}
+                                onClick={async () => setFeedback(await deleteCategory(cat.id))}
                                 className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:hover:bg-transparent font-semibold min-h-[30px]"
                               >
                                 Hapus
@@ -932,9 +933,9 @@ export default function BendaharaPage() {
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Akun Baru</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = createAccount({
+                const res = await createAccount({
                   nama: accName,
                   role: accRole,
                   tipeNasabah: accType,
@@ -1090,7 +1091,7 @@ export default function BendaharaPage() {
                     const tipe: NasabahType = parts[1]?.toLowerCase() === "unit" ? "unit" : "perorangan";
                     parsed.push({ nama: parts[0], tipeNasabah: tipe, noHp: parts[2] || undefined });
                   }
-                  const res = importNasabahBatch(parsed);
+                  const res = await importNasabahBatch(parsed);
                   setFeedback(res);
                   if (res.ok) setImportedCreds(res.created);
                 }}
@@ -1161,8 +1162,8 @@ export default function BendaharaPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => {
-                              const res = resetUserPassword(u.uid);
+                            onClick={async () => {
+                              const res = await resetUserPassword(u.uid);
                               setFeedback(res);
                               if (res.ok && res.accountNumber && res.tempPassword) {
                                 setCreatedCredential({
@@ -1227,9 +1228,9 @@ export default function BendaharaPage() {
             <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Laba Pemilahan / Pengeluaran</h2>
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  const res = addCashEntry(cashType, Number.parseInt(cashAmount, 10), cashNote);
+                  const res = await addCashEntry(cashType, Number.parseInt(cashAmount, 10), cashNote);
                   setFeedback(res);
                   if (res.ok) { setCashAmount(""); setCashNote(""); }
                 }}
@@ -1271,10 +1272,10 @@ export default function BendaharaPage() {
             <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
               <h2 className="text-sm font-bold text-[#1a3d4a]">Catat Penjualan ke Pengepul (JUAL)</h2>
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   const g = kgToGram(Number.parseFloat(saleKg.replace(",", ".")) || 0);
-                  const res = addCollectorSale(saleBuyer, g, Number.parseInt(saleValue, 10), saleNote);
+                  const res = await addCollectorSale(saleBuyer, g, Number.parseInt(saleValue, 10), saleNote);
                   setFeedback(res);
                   if (res.ok) { setSaleBuyer(""); setSaleKg(""); setSaleValue(""); setSaleNote(""); }
                 }}
@@ -1700,9 +1701,9 @@ export default function BendaharaPage() {
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Jurnal Penyesuaian</h2>
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const res = createAdjustment(adjNasabahId, Number.parseInt(adjAmount, 10), adjReason);
+                const res = await createAdjustment(adjNasabahId, Number.parseInt(adjAmount, 10), adjReason);
                 setFeedback(res);
                 if (res.ok) { setAdjNasabahId(""); setAdjAmount(""); setAdjReason(""); }
               }}
@@ -1868,9 +1869,9 @@ export default function BendaharaPage() {
           onKeyDown={(e) => { if (e.key === "Escape") setStatusModalUid(null); }}
         >
           <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const res = updateAccountStatus(statusModalUid, nextStatus, statusReason);
+              const res = await updateAccountStatus(statusModalUid, nextStatus, statusReason);
               setFeedback(res);
               if (res.ok) setStatusModalUid(null);
             }}

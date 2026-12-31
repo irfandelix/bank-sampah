@@ -17,57 +17,95 @@ import type {
 
 const STORAGE_KEY = "bank-sampah-dlh-prototype-v1";
 
+const EMPTY_STATE: BankSampahState = {
+  currentUserId: null,
+  users: [],
+  categories: [],
+  priceHistory: [],
+  deposits: [],
+  withdrawals: [],
+  adjustments: [],
+  cashEntries: [],
+  collectorSales: [],
+  auditLogs: [],
+};
+
 function newId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-interface ActionResult {
+export interface ActionResult {
   ok: boolean;
   message: string;
   tempPassword?: string;
   accountNumber?: string;
+  user?: UserAccount;
 }
+
+type CreatedNasabah = {
+  nama: string;
+  noRekening: string;
+  tempPassword: string;
+  tipeNasabah: NasabahType;
+  noHp?: string;
+};
 
 interface StoreContextValue {
   state: BankSampahState;
   hydrated: boolean;
+  isLiveFirebase: boolean;
   currentUser: UserAccount | null;
   sessionMessage: string | null;
   clearSessionMessage: () => void;
-  login: (identifier: string, password: string, mode: "nasabah" | "pengurus") => ActionResult;
-  logout: () => void;
-  changePassword: (newPassword: string) => ActionResult;
+  refreshState: () => Promise<void>;
+  login: (identifier: string, password: string, mode: "nasabah" | "pengurus") => Promise<ActionResult>;
+  logout: () => Promise<void>;
+  changePassword: (newPassword: string) => Promise<ActionResult>;
   createAccount: (input: {
     nama: string;
     role: Role;
     tipeNasabah?: NasabahType;
     username?: string;
     noHp?: string;
-  }) => ActionResult;
-  updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => ActionResult;
-  resetUserPassword: (uid: string) => ActionResult;
+  }) => Promise<ActionResult>;
+  updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => Promise<ActionResult>;
+  resetUserPassword: (uid: string) => Promise<ActionResult>;
   importNasabahBatch: (
     rows: { nama: string; tipeNasabah?: NasabahType; noHp?: string }[],
-  ) => ActionResult & { created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] };
-  updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => ActionResult;
-  addCategory: (nama: string, hargaPerKg: number) => ActionResult;
-  renameCategory: (sampahId: string, newName: string) => ActionResult;
-  deleteCategory: (sampahId: string) => ActionResult;
-  createDeposit: (nasabahId: string, items: { sampahId: string; beratGram: number }[]) => ActionResult & { tx?: DepositTransaction };
-  requestWithdrawal: (catatan: string) => ActionResult;
-  approveWithdrawal: (withdrawalId: string) => ActionResult;
-  rejectWithdrawal: (withdrawalId: string, alasan: string) => ActionResult;
-  directWithdrawal: (nasabahId: string, catatan: string) => ActionResult;
-  createAdjustment: (nasabahId: string, selisihRupiah: number, alasan: string, referensiTxId?: string) => ActionResult;
-  addCashEntry: (tipe: CashEntry["tipe"], nominal: number, keterangan: string) => ActionResult;
-  addCollectorSale: (pengepul: string, totalBeratGram: number, totalNilaiJual: number, keterangan: string) => ActionResult;
+  ) => Promise<ActionResult & { created: CreatedNasabah[] }>;
+  updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => Promise<ActionResult>;
+  addCategory: (nama: string, hargaPerKg: number) => Promise<ActionResult>;
+  renameCategory: (sampahId: string, newName: string) => Promise<ActionResult>;
+  deleteCategory: (sampahId: string) => Promise<ActionResult>;
+  createDeposit: (
+    nasabahId: string,
+    items: { sampahId: string; beratGram: number }[],
+  ) => Promise<ActionResult & { tx?: DepositTransaction }>;
+  requestWithdrawal: (catatan: string) => Promise<ActionResult>;
+  approveWithdrawal: (withdrawalId: string) => Promise<ActionResult>;
+  rejectWithdrawal: (withdrawalId: string, alasan: string) => Promise<ActionResult>;
+  directWithdrawal: (nasabahId: string, catatan: string) => Promise<ActionResult>;
+  createAdjustment: (
+    nasabahId: string,
+    selisihRupiah: number,
+    alasan: string,
+    referensiTxId?: string,
+  ) => Promise<ActionResult>;
+  addCashEntry: (tipe: CashEntry["tipe"], nominal: number, keterangan: string) => Promise<ActionResult>;
+  addCollectorSale: (
+    pengepul: string,
+    totalBeratGram: number,
+    totalNilaiJual: number,
+    keterangan: string,
+  ) => Promise<ActionResult>;
   resetDemoData: () => void;
 }
 
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<BankSampahState>(INITIAL_STATE);
+  const [state, setState] = useState<BankSampahState>(EMPTY_STATE);
+  const [isLiveFirebase, setIsLiveFirebase] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [sessionMessage, setSessionMessage] = useState<string | null>(null);
 
@@ -76,37 +114,78 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const getIdleLimitMs = (role: Role) =>
     (role === "nasabah" ? APP_CONFIG.session.nasabahIdleMinutes : APP_CONFIG.session.staffIdleMinutes) * 60 * 1000;
 
-  useEffect(() => {
+  async function refreshStateFromServer(): Promise<boolean> {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved) as BankSampahState;
-        if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.categories)) {
-          setState(parsed);
-        }
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (res.status === 401) {
+        setState(EMPTY_STATE);
+        return false;
       }
+      if (!res.ok) return false;
+      const data = (await res.json()) as { ok: boolean; state?: BankSampahState };
+      if (data.ok && data.state) {
+        setState({ ...data.state, lastActivityAt: Date.now() });
+        return true;
+      }
+      return false;
     } catch {
-      // Abaikan JSON rusak dan gunakan seed awal
-    } finally {
-      setHydrated(true);
+      return false;
     }
+  }
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const healthRes = await fetch("/api/health", { cache: "no-store" });
+        const health = healthRes.ok ? ((await healthRes.json()) as { mode?: string }) : null;
+        if (health?.mode === "firebase-admin-ready") {
+          if (!active) return;
+          setIsLiveFirebase(true);
+          await refreshStateFromServer();
+          return;
+        }
+      } catch {
+        // Jatuh ke mode prototype lokal
+      }
+
+      if (!active) return;
+      setIsLiveFirebase(false);
+      try {
+        const saved = window.localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved) as BankSampahState;
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.categories)) {
+            setState(parsed);
+            return;
+          }
+        }
+        setState(INITIAL_STATE);
+      } catch {
+        setState(INITIAL_STATE);
+      }
+    })().finally(() => {
+      if (active) setHydrated(true);
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || isLiveFirebase) return;
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       // Abaikan jika storage penuh
     }
-  }, [state, hydrated]);
+  }, [state, hydrated, isLiveFirebase]);
 
   const currentUser = useMemo(
     () => state.users.find((u) => u.uid === state.currentUserId) ?? null,
     [state.users, state.currentUserId],
   );
 
-  // Auto-logout jika sesi melebihi batas waktu idle (pengurus lebih pendek untuk keamanan).
   useEffect(() => {
     if (!hydrated || !currentUser) return;
     const limitMs = getIdleLimitMs(currentUser.role);
@@ -115,17 +194,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const checkExpiry = () => {
       const last = state.lastActivityAt ?? Date.now();
       if (Date.now() - last > limitMs) {
-        setState((prev) => {
-          const actor = prev.users.find((u) => u.uid === prev.currentUserId);
-          return {
-            ...prev,
-            currentUserId: null,
-            lastActivityAt: undefined,
-            auditLogs: actor
-              ? appendAudit(prev, actor, "sesi_habis", actor.uid, `Sesi ${actor.nama} berakhir otomatis (idle)`)
-              : prev.auditLogs,
-          };
-        });
+        if (isLiveFirebase) {
+          void fetch("/api/auth/logout", { method: "POST" });
+          setState(EMPTY_STATE);
+        } else {
+          setState((prev) => {
+            const actor = prev.users.find((u) => u.uid === prev.currentUserId);
+            return {
+              ...prev,
+              currentUserId: null,
+              lastActivityAt: undefined,
+              auditLogs: actor
+                ? appendAudit(prev, actor, "sesi_habis", actor.uid, `Sesi ${actor.nama} berakhir otomatis (idle)`)
+                : prev.auditLogs,
+            };
+          });
+        }
         setSessionMessage("Sesi Anda berakhir otomatis karena tidak ada aktivitas. Silakan masuk kembali.");
       }
     };
@@ -146,15 +230,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       window.clearInterval(timer);
       events.forEach((ev) => window.removeEventListener(ev, touch));
     };
-  }, [hydrated, currentUser, state.lastActivityAt]);
+  }, [hydrated, currentUser, state.lastActivityAt, isLiveFirebase]);
 
-  function appendAudit(
-    prev: BankSampahState,
-    actor: UserAccount,
-    action: string,
-    targetId: string,
-    summary: string,
-  ) {
+  async function postAction<T extends ActionResult>(action: string, payload: Record<string, unknown>): Promise<T> {
+    const res = await fetch("/api/actions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, payload }),
+    });
+    const data = (await res.json()) as T;
+    if (res.status === 401) {
+      setState(EMPTY_STATE);
+      setSessionMessage("Sesi Anda berakhir. Silakan masuk kembali.");
+    } else if (data.ok) {
+      await refreshStateFromServer();
+    }
+    return data;
+  }
+
+  function appendAudit(prev: BankSampahState, actor: UserAccount, action: string, targetId: string, summary: string) {
     return [
       {
         id: newId("log"),
@@ -176,208 +270,193 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return appendAudit(prev, actor, action, targetId, summary);
   }
 
-  const login: StoreContextValue["login"] = (identifier, password, mode) => {
+  const refreshState = async () => {
+    if (isLiveFirebase) await refreshStateFromServer();
+  };
+
+  const login: StoreContextValue["login"] = async (identifier, password, mode) => {
+    if (isLiveFirebase) {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password, mode }),
+      });
+      const data = (await res.json()) as ActionResult;
+      if (!res.ok || !data.ok) return { ok: false, message: data.message || "Login gagal" };
+      setSessionMessage(null);
+      await refreshStateFromServer();
+      return data;
+    }
+
     const norm = identifier.trim().toLowerCase();
     const unifiedError = "Nomor rekening/username atau password salah";
     if (!norm || !password) return { ok: false, message: unifiedError };
-
-    const user = state.users.find((u) => {
-      if (mode === "nasabah") {
-        return u.role === "nasabah" && u.noRekening?.toLowerCase() === norm;
-      }
-      return (u.role === "bendahara" || u.role === "petugas") && u.username?.toLowerCase() === norm;
-    });
-
+    const user = state.users.find((u) =>
+      mode === "nasabah"
+        ? u.role === "nasabah" && u.noRekening?.toLowerCase() === norm
+        : (u.role === "bendahara" || u.role === "petugas") && u.username?.toLowerCase() === norm,
+    );
     if (!user || user.passwordDemo !== password || user.statusAkun !== "aktif") {
       return { ok: false, message: unifiedError };
     }
-
     setSessionMessage(null);
     setState((prev) => ({
       ...prev,
       currentUserId: user.uid,
       lastActivityAt: Date.now(),
-      auditLogs: appendAudit(
-        prev,
-        user,
-        "login",
-        user.uid,
-        `${user.nama} masuk ke sistem (${user.noRekening ?? `@${user.username}`})`,
-      ),
+      auditLogs: appendAudit(prev, user, "login", user.uid, `${user.nama} masuk ke sistem (${user.noRekening ?? `@${user.username}`})`),
     }));
-    return { ok: true, message: "Login berhasil" };
+    return { ok: true, message: "Login berhasil", user };
   };
 
-  const logout = () => {
+  const logout: StoreContextValue["logout"] = async () => {
     setSessionMessage(null);
+    if (isLiveFirebase) {
+      await fetch("/api/auth/logout", { method: "POST" });
+      setState(EMPTY_STATE);
+      return;
+    }
     setState((prev) => {
       const actor = prev.users.find((u) => u.uid === prev.currentUserId);
       return {
         ...prev,
         currentUserId: null,
         lastActivityAt: undefined,
-        auditLogs: actor
-          ? appendAudit(prev, actor, "logout", actor.uid, `${actor.nama} keluar dari sistem`)
-          : prev.auditLogs,
+        auditLogs: actor ? appendAudit(prev, actor, "logout", actor.uid, `${actor.nama} keluar dari sistem`) : prev.auditLogs,
       };
     });
   };
 
-  const changePassword: StoreContextValue["changePassword"] = (newPassword) => {
-    if (!currentUser) return { ok: false, message: "Sesi tidak ditemukan" };
-    if (newPassword.trim().length < 6) {
-      return { ok: false, message: "Password baru minimal 6 karakter" };
+  const changePassword: StoreContextValue["changePassword"] = async (newPassword) => {
+    if (isLiveFirebase) {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPassword }),
+      });
+      const data = (await res.json()) as ActionResult;
+      if (data.ok) await refreshStateFromServer();
+      return data;
     }
+    if (!currentUser) return { ok: false, message: "Sesi tidak ditemukan" };
+    if (newPassword.trim().length < 6) return { ok: false, message: "Password baru minimal 6 karakter" };
     setState((prev) => ({
       ...prev,
       users: prev.users.map((u) =>
-        u.uid === currentUser.uid
-          ? { ...u, passwordDemo: newPassword.trim(), mustChangePassword: false }
-          : u,
+        u.uid === currentUser.uid ? { ...u, passwordDemo: newPassword.trim(), mustChangePassword: false } : u,
       ),
       auditLogs: addAudit(prev, "ganti_password", currentUser.uid, `${currentUser.nama} memperbarui password`),
     }));
     return { ok: true, message: "Password berhasil diperbarui" };
   };
 
-  const createAccount: StoreContextValue["createAccount"] = ({ nama, role, tipeNasabah, username, noHp }) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat membuat akun" };
-    }
-    const cleanName = nama.trim();
+  const createAccount: StoreContextValue["createAccount"] = async (input) => {
+    if (isLiveFirebase) return postAction("create_account", input);
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    const cleanName = input.nama.trim();
     if (!cleanName) return { ok: false, message: "Nama wajib diisi" };
-
     const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
     const now = new Date().toISOString();
     const year = new Date().getFullYear();
 
-    if (role === "nasabah") {
-      const seq = nextAccountSequence(
-        state.users.map((u) => u.noRekening),
-        year,
-      );
-      const noRekening = generateAccountNumber(year, seq);
+    if (input.role === "nasabah") {
+      const noRekening = generateAccountNumber(year, nextAccountSequence(state.users.map((u) => u.noRekening), year));
       const uid = newId("u");
-      const newUser: UserAccount = {
-        uid,
-        unitId: APP_CONFIG.unitId,
-        nama: cleanName,
-        role: "nasabah",
-        tipeNasabah: tipeNasabah ?? "perorangan",
-        noRekening,
-        noHp: noHp?.trim() || undefined,
-        passwordDemo: tempPassword,
-        saldo: 0,
-        statusAkun: "aktif",
-        mustChangePassword: true,
-        createdAt: now,
-        statusUpdatedAt: now,
-      };
       setState((prev) => ({
         ...prev,
-        users: [...prev.users, newUser],
+        users: [
+          ...prev.users,
+          {
+            uid,
+            unitId: APP_CONFIG.unitId,
+            nama: cleanName,
+            role: "nasabah",
+            tipeNasabah: input.tipeNasabah ?? "perorangan",
+            noRekening,
+            noHp: input.noHp?.trim() || undefined,
+            passwordDemo: tempPassword,
+            saldo: 0,
+            statusAkun: "aktif",
+            mustChangePassword: true,
+            createdAt: now,
+            statusUpdatedAt: now,
+          },
+        ],
         auditLogs: addAudit(prev, "create_user", uid, `Akun nasabah baru ${cleanName} (${noRekening})`),
       }));
       return { ok: true, message: "Akun nasabah dibuat", tempPassword, accountNumber: noRekening };
     }
 
-    const cleanUsername = (username ?? "").trim().toLowerCase();
-    if (!cleanUsername) return { ok: false, message: "Username wajib diisi untuk petugas/bendahara" };
+    const cleanUsername = (input.username ?? "").trim().toLowerCase();
+    if (!cleanUsername) return { ok: false, message: "Username wajib diisi" };
     if (state.users.some((u) => u.username?.toLowerCase() === cleanUsername)) {
       return { ok: false, message: "Username sudah digunakan" };
     }
     const uid = newId("u");
-    const newStaff: UserAccount = {
-      uid,
-      unitId: APP_CONFIG.unitId,
-      nama: cleanName,
-      role,
-      username: cleanUsername,
-      noHp: noHp?.trim() || undefined,
-      passwordDemo: tempPassword,
-      saldo: 0,
-      statusAkun: "aktif",
-      mustChangePassword: true,
-      createdAt: now,
-      statusUpdatedAt: now,
-    };
     setState((prev) => ({
       ...prev,
-      users: [...prev.users, newStaff],
-      auditLogs: addAudit(prev, "create_user", uid, `Akun ${role} baru ${cleanName} (@${cleanUsername})`),
+      users: [
+        ...prev.users,
+        {
+          uid,
+          unitId: APP_CONFIG.unitId,
+          nama: cleanName,
+          role: input.role,
+          username: cleanUsername,
+          noHp: input.noHp?.trim() || undefined,
+          passwordDemo: tempPassword,
+          saldo: 0,
+          statusAkun: "aktif",
+          mustChangePassword: true,
+          createdAt: now,
+          statusUpdatedAt: now,
+        },
+      ],
+      auditLogs: addAudit(prev, "create_user", uid, `Akun ${input.role} baru ${cleanName} (@${cleanUsername})`),
     }));
-    return { ok: true, message: `Akun ${role} dibuat`, tempPassword, accountNumber: cleanUsername };
+    return { ok: true, message: `Akun ${input.role} dibuat`, tempPassword, accountNumber: cleanUsername };
   };
 
-  const updateAccountStatus: StoreContextValue["updateAccountStatus"] = (uid, status, alasan) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Akses ditolak" };
-    }
+  const updateAccountStatus: StoreContextValue["updateAccountStatus"] = async (uid, status, alasan) => {
+    if (isLiveFirebase) return postAction("update_account_status", { uid, status, alasan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const target = state.users.find((u) => u.uid === uid);
     if (!target) return { ok: false, message: "Akun tidak ditemukan" };
-    if (uid === currentUser.uid && status !== "aktif") {
-      return { ok: false, message: "Tidak dapat menonaktifkan akun bendahara yang sedang dipakai" };
-    }
-    if (status !== "aktif" && !alasan.trim()) {
-      return { ok: false, message: "Alasan wajib diisi untuk status nonaktif/arsip" };
-    }
-    if (status === "arsip" && target.saldo > 0) {
-      return { ok: false, message: "Saldo harus Rp 0 sebelum diarsipkan. Ubah ke nonaktif atau selesaikan tarik tunai dulu." };
-    }
-
+    if (uid === currentUser.uid && status !== "aktif") return { ok: false, message: "Tidak dapat menonaktifkan akun sendiri" };
+    if (status !== "aktif" && !alasan.trim()) return { ok: false, message: "Alasan wajib diisi" };
+    if (status === "arsip" && target.saldo > 0) return { ok: false, message: "Saldo harus Rp 0 sebelum diarsipkan" };
     const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      users: prev.users.map((u) =>
-        u.uid === uid ? { ...u, statusAkun: status, statusAlasan: alasan.trim(), statusUpdatedAt: now } : u,
-      ),
-      auditLogs: addAudit(
-        prev,
-        "update_status_akun",
-        uid,
-        `${target.nama}: status ${target.statusAkun} -> ${status} (${alasan.trim() || "diaktifkan"})`,
-      ),
+      users: prev.users.map((u) => (u.uid === uid ? { ...u, statusAkun: status, statusAlasan: alasan.trim(), statusUpdatedAt: now } : u)),
+      auditLogs: addAudit(prev, "update_status_akun", uid, `${target.nama}: status ${target.statusAkun} -> ${status}`),
     }));
     return { ok: true, message: `Status ${target.nama} diubah ke ${status}` };
   };
 
-  const resetUserPassword: StoreContextValue["resetUserPassword"] = (uid) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat mereset password" };
-    }
+  const resetUserPassword: StoreContextValue["resetUserPassword"] = async (uid) => {
+    if (isLiveFirebase) return postAction("reset_password", { uid });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const target = state.users.find((u) => u.uid === uid);
     if (!target) return { ok: false, message: "Akun tidak ditemukan" };
     const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
-
     setState((prev) => ({
       ...prev,
-      users: prev.users.map((u) =>
-        u.uid === uid ? { ...u, passwordDemo: tempPassword, mustChangePassword: true } : u,
-      ),
+      users: prev.users.map((u) => (u.uid === uid ? { ...u, passwordDemo: tempPassword, mustChangePassword: true } : u)),
       auditLogs: addAudit(prev, "reset_password", uid, `Reset password untuk ${target.nama}`),
     }));
-    return {
-      ok: true,
-      message: `Password sementara baru dibuat untuk ${target.nama}`,
-      tempPassword,
-      accountNumber: target.noRekening ?? target.username ?? target.uid,
-    };
+    return { ok: true, message: `Password sementara dibuat untuk ${target.nama}`, tempPassword, accountNumber: target.noRekening ?? target.username ?? target.uid };
   };
 
-  const importNasabahBatch: StoreContextValue["importNasabahBatch"] = (rows) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat mengimpor nasabah", created: [] };
-    }
+  const importNasabahBatch: StoreContextValue["importNasabahBatch"] = async (rows) => {
+    if (isLiveFirebase) return postAction<ActionResult & { created: CreatedNasabah[] }>("import_nasabah_batch", { rows });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak", created: [] };
     const year = new Date().getFullYear();
     const now = new Date().toISOString();
-    let seq = nextAccountSequence(
-      state.users.map((u) => u.noRekening),
-      year,
-    );
+    let seq = nextAccountSequence(state.users.map((u) => u.noRekening), year);
     const existingNames = new Set(state.users.filter((u) => u.role === "nasabah").map((u) => u.nama.toLowerCase()));
     const newUsers: UserAccount[] = [];
-    const created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] = [];
-
+    const created: CreatedNasabah[] = [];
     for (const raw of rows) {
       const cleanName = raw.nama.trim();
       if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
@@ -385,7 +464,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const noRekening = generateAccountNumber(year, seq++);
       const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
       const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
-      const cleanPhone = raw.noHp?.trim() || undefined;
       newUsers.push({
         uid: newId("u"),
         unitId: APP_CONFIG.unitId,
@@ -393,7 +471,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         role: "nasabah",
         tipeNasabah,
         noRekening,
-        noHp: cleanPhone,
+        noHp: raw.noHp?.trim() || undefined,
         passwordDemo: tempPassword,
         saldo: 0,
         statusAkun: "aktif",
@@ -401,13 +479,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         createdAt: now,
         statusUpdatedAt: now,
       });
-      created.push({ nama: cleanName, noRekening, tempPassword, tipeNasabah, noHp: cleanPhone });
+      created.push({ nama: cleanName, noRekening, tempPassword, tipeNasabah, noHp: raw.noHp?.trim() || undefined });
     }
-
-    if (newUsers.length === 0) {
-      return { ok: false, message: "Tidak ada data nasabah baru yang valid untuk diimpor (cek duplikat / format).", created: [] };
-    }
-
+    if (newUsers.length === 0) return { ok: false, message: "Tidak ada data baru valid", created: [] };
     setState((prev) => ({
       ...prev,
       users: [...prev.users, ...newUsers],
@@ -416,150 +490,77 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: `${newUsers.length} nasabah berhasil diimpor.`, created };
   };
 
-  const updateCategoryPrice: StoreContextValue["updateCategoryPrice"] = (sampahId, newPrice, tanggalISO, catatan) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat memperbarui harga" };
-    }
-    if (!Number.isInteger(newPrice) || newPrice <= 0) {
-      return { ok: false, message: "Harga harus bilangan bulat positif (Rupiah)" };
-    }
+  const updateCategoryPrice: StoreContextValue["updateCategoryPrice"] = async (sampahId, newPrice, tanggalISO, catatan) => {
+    if (isLiveFirebase) return postAction("update_category_price", { sampahId, newPrice, tanggalISO, catatan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const cat = state.categories.find((c) => c.id === sampahId);
-    if (!cat) return { ok: false, message: "Kategori sampah tidak ditemukan" };
-
+    if (!cat || !Number.isInteger(newPrice) || newPrice <= 0) return { ok: false, message: "Input harga tidak valid" };
     const updateDate = tanggalISO ? new Date(`${tanggalISO}T09:00:00+07:00`) : new Date();
     const fridayISO = toISODate(getFridayOfWeek(updateDate));
-    const entryId = newId("ph");
-
     setState((prev) => ({
       ...prev,
-      categories: prev.categories.map((c) =>
-        c.id === sampahId ? { ...c, hargaPerKg: newPrice, updatedAt: updateDate.toISOString() } : c,
-      ),
+      categories: prev.categories.map((c) => (c.id === sampahId ? { ...c, hargaPerKg: newPrice, updatedAt: updateDate.toISOString() } : c)),
       priceHistory: [
         ...prev.priceHistory,
-        {
-          id: entryId,
-          unitId: APP_CONFIG.unitId,
-          sampahId,
-          hargaPerKg: newPrice,
-          berlakuMulai: updateDate.toISOString(),
-          tanggalAcuanJumat: fridayISO,
-          diubahOleh: currentUser.uid,
-          catatan: catatan.trim() || "Pembaruan harga mingguan",
-        },
+        { id: newId("ph"), unitId: APP_CONFIG.unitId, sampahId, hargaPerKg: newPrice, berlakuMulai: updateDate.toISOString(), tanggalAcuanJumat: fridayISO, diubahOleh: currentUser.uid, catatan: catatan.trim() || "Pembaruan harga mingguan" },
       ],
-      auditLogs: addAudit(
-        prev,
-        "update_harga",
-        sampahId,
-        `${cat.nama}: Rp ${cat.hargaPerKg} -> Rp ${newPrice}/kg (acuan Jumat ${fridayISO})`,
-      ),
+      auditLogs: addAudit(prev, "update_harga", sampahId, `${cat.nama}: Rp ${cat.hargaPerKg} -> Rp ${newPrice}/kg`),
     }));
-
     return { ok: true, message: `Harga ${cat.nama} diperbarui menjadi Rp ${newPrice.toLocaleString("id-ID")}/kg` };
   };
 
-  const addCategory: StoreContextValue["addCategory"] = (nama, hargaPerKg) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat menambah kategori" };
-    }
+  const addCategory: StoreContextValue["addCategory"] = async (nama, hargaPerKg) => {
+    if (isLiveFirebase) return postAction("add_category", { nama, hargaPerKg });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const cleanName = nama.trim();
-    if (!cleanName) return { ok: false, message: "Nama kategori wajib diisi" };
-    if (!Number.isInteger(hargaPerKg) || hargaPerKg <= 0) {
-      return { ok: false, message: "Harga awal harus bilangan bulat positif (Rupiah)" };
-    }
-    if (state.categories.some((c) => c.nama.toLowerCase() === cleanName.toLowerCase())) {
-      return { ok: false, message: "Nama kategori sudah ada" };
-    }
-    const slugBase = cleanName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "") || "kategori";
-    const id = state.categories.some((c) => c.id === slugBase) ? `${slugBase}-${Date.now().toString(36)}` : slugBase;
+    if (!cleanName || !Number.isInteger(hargaPerKg) || hargaPerKg <= 0) return { ok: false, message: "Input tidak valid" };
+    const slug = cleanName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kategori";
+    const id = state.categories.some((c) => c.id === slug) ? `${slug}-${Date.now().toString(36)}` : slug;
     const now = new Date();
     const fridayISO = toISODate(getFridayOfWeek(now));
-
     setState((prev) => ({
       ...prev,
-      categories: [
-        ...prev.categories,
-        { id, unitId: APP_CONFIG.unitId, nama: cleanName, satuan: "kg", hargaPerKg, updatedAt: now.toISOString() },
-      ],
-      priceHistory: [
-        ...prev.priceHistory,
-        {
-          id: newId("ph"),
-          unitId: APP_CONFIG.unitId,
-          sampahId: id,
-          hargaPerKg,
-          berlakuMulai: now.toISOString(),
-          tanggalAcuanJumat: fridayISO,
-          diubahOleh: currentUser.uid,
-          catatan: "Kategori baru",
-        },
-      ],
-      auditLogs: addAudit(prev, "tambah_kategori", id, `Kategori baru: ${cleanName} (${hargaPerKg}/kg)`),
+      categories: [...prev.categories, { id, unitId: APP_CONFIG.unitId, nama: cleanName, satuan: "kg", hargaPerKg, updatedAt: now.toISOString() }],
+      priceHistory: [...prev.priceHistory, { id: newId("ph"), unitId: APP_CONFIG.unitId, sampahId: id, hargaPerKg, berlakuMulai: now.toISOString(), tanggalAcuanJumat: fridayISO, diubahOleh: currentUser.uid, catatan: "Kategori baru" }],
+      auditLogs: addAudit(prev, "tambah_kategori", id, `Kategori baru: ${cleanName}`),
     }));
-    return { ok: true, message: `Kategori "${cleanName}" berhasil ditambahkan` };
+    return { ok: true, message: `Kategori "${cleanName}" ditambahkan` };
   };
 
-  const renameCategory: StoreContextValue["renameCategory"] = (sampahId, newName) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat mengubah kategori" };
-    }
+  const renameCategory: StoreContextValue["renameCategory"] = async (sampahId, newName) => {
+    if (isLiveFirebase) return postAction("rename_category", { sampahId, newName });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const cleanName = newName.trim();
-    if (!cleanName) return { ok: false, message: "Nama kategori tidak boleh kosong" };
-    const cat = state.categories.find((c) => c.id === sampahId);
-    if (!cat) return { ok: false, message: "Kategori tidak ditemukan" };
-    if (cat.nama === cleanName) return { ok: true, message: "Tidak ada perubahan nama" };
-    if (state.categories.some((c) => c.id !== sampahId && c.nama.toLowerCase() === cleanName.toLowerCase())) {
-      return { ok: false, message: "Nama kategori sudah dipakai" };
-    }
-
+    if (!cleanName) return { ok: false, message: "Nama tidak boleh kosong" };
     setState((prev) => ({
       ...prev,
-      categories: prev.categories.map((c) =>
-        c.id === sampahId ? { ...c, nama: cleanName, updatedAt: new Date().toISOString() } : c,
-      ),
-      auditLogs: addAudit(prev, "ubah_kategori", sampahId, `Ubah nama kategori: "${cat.nama}" menjadi "${cleanName}"`),
+      categories: prev.categories.map((c) => (c.id === sampahId ? { ...c, nama: cleanName } : c)),
+      auditLogs: addAudit(prev, "ubah_kategori", sampahId, `Ubah nama kategori menjadi "${cleanName}"`),
     }));
     return { ok: true, message: `Kategori diubah menjadi "${cleanName}"` };
   };
 
-  const deleteCategory: StoreContextValue["deleteCategory"] = (sampahId) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat menghapus kategori" };
+  const deleteCategory: StoreContextValue["deleteCategory"] = async (sampahId) => {
+    if (isLiveFirebase) return postAction("delete_category", { sampahId });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    if (state.deposits.some((d) => d.items.some((i) => i.sampahId === sampahId))) {
+      return { ok: false, message: "Kategori sudah dipakai di riwayat transaksi" };
     }
-    const cat = state.categories.find((c) => c.id === sampahId);
-    if (!cat) return { ok: false, message: "Kategori tidak ditemukan" };
-    const used = state.deposits.some((d) => d.items.some((i) => i.sampahId === sampahId));
-    if (used) {
-      return { ok: false, message: `Kategori "${cat.nama}" sudah dipakai di riwayat transaksi sehingga tidak bisa dihapus` };
-    }
-
     setState((prev) => ({
       ...prev,
       categories: prev.categories.filter((c) => c.id !== sampahId),
-      auditLogs: addAudit(prev, "hapus_kategori", sampahId, `Hapus kategori belum terpakai: "${cat.nama}"`),
+      auditLogs: addAudit(prev, "hapus_kategori", sampahId, `Hapus kategori ${sampahId}`),
     }));
-    return { ok: true, message: `Kategori "${cat.nama}" berhasil dihapus` };
+    return { ok: true, message: "Kategori dihapus" };
   };
 
-  const createDeposit: StoreContextValue["createDeposit"] = (nasabahId, draftItems) => {
-    if (!currentUser || (currentUser.role !== "petugas" && currentUser.role !== "bendahara")) {
-      return { ok: false, message: "Akses ditolak" };
-    }
+  const createDeposit: StoreContextValue["createDeposit"] = async (nasabahId, items) => {
+    if (isLiveFirebase) return postAction<ActionResult & { tx?: DepositTransaction }>("create_deposit", { nasabahId, items });
+    if (!currentUser || (currentUser.role !== "petugas" && currentUser.role !== "bendahara")) return { ok: false, message: "Akses ditolak" };
     const nasabah = state.users.find((u) => u.uid === nasabahId && u.role === "nasabah");
-    if (!nasabah) return { ok: false, message: "Nasabah tidak ditemukan" };
-    if (nasabah.statusAkun !== "aktif") {
-      return { ok: false, message: "Setoran ditolak: akun nasabah tidak berstatus aktif" };
-    }
-
-    const calc = calculateDepositTotals(draftItems, state.categories, APP_CONFIG.nasabahSharePercent);
-    if (calc.items.length === 0 || calc.totalKotor <= 0) {
-      return { ok: false, message: "Tambahkan minimal 1 item sampah dengan berat > 0 kg" };
-    }
-
+    if (!nasabah || nasabah.statusAkun !== "aktif") return { ok: false, message: "Nasabah tidak aktif" };
+    const calc = calculateDepositTotals(items, state.categories, APP_CONFIG.nasabahSharePercent);
+    if (calc.items.length === 0 || calc.totalKotor <= 0) return { ok: false, message: "Tambahkan minimal 1 item" };
     const now = new Date().toISOString();
     const tx: DepositTransaction = {
       id: newId("tx"),
@@ -574,283 +575,109 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       bagianNasabah: calc.bagianNasabah,
       bagianPengelola: calc.bagianPengelola,
     };
-
     setState((prev) => ({
       ...prev,
       deposits: [tx, ...prev.deposits],
-      users: prev.users.map((u) =>
-        u.uid === nasabahId ? { ...u, saldo: u.saldo + tx.bagianNasabah } : u,
-      ),
-      cashEntries: [
-        {
-          id: newId("kas"),
-          unitId: APP_CONFIG.unitId,
-          tipe: "masuk_20",
-          nominal: tx.bagianPengelola,
-          keterangan: `Bagi hasil 20% setoran ${nasabah.nama}`,
-          tanggal: now,
-          dibuatOleh: currentUser.uid,
-          referensiId: tx.id,
-        },
-        ...prev.cashEntries,
-      ],
-      auditLogs: addAudit(
-        prev,
-        "create_setor",
-        tx.id,
-        `Setoran ${nasabah.nama}: kotor Rp ${tx.totalKotor}, nasabah 80% Rp ${tx.bagianNasabah}, pengelola 20% Rp ${tx.bagianPengelola}`,
-      ),
+      users: prev.users.map((u) => (u.uid === nasabahId ? { ...u, saldo: u.saldo + tx.bagianNasabah } : u)),
+      cashEntries: [{ id: newId("kas"), unitId: APP_CONFIG.unitId, tipe: "masuk_20", nominal: tx.bagianPengelola, keterangan: `Bagi hasil 20% setoran ${nasabah.nama}`, tanggal: now, dibuatOleh: currentUser.uid, referensiId: tx.id }, ...prev.cashEntries],
+      auditLogs: addAudit(prev, "create_setor", tx.id, `Setoran ${nasabah.nama}: kotor Rp ${tx.totalKotor}`),
     }));
-
     return { ok: true, message: "Setoran tersimpan dan terkunci", tx };
   };
 
-  const requestWithdrawal: StoreContextValue["requestWithdrawal"] = (catatan) => {
-    if (!currentUser || currentUser.role !== "nasabah") {
-      return { ok: false, message: "Hanya nasabah yang dapat mengajukan penarikan dari menu ini" };
-    }
-    if (currentUser.saldo <= 0) {
-      return { ok: false, message: "Saldo Anda Rp 0, belum dapat mengajukan tarik tunai" };
-    }
-    const alreadyPending = state.withdrawals.some(
-      (w) => w.nasabahId === currentUser.uid && w.status === "menunggu",
-    );
-    if (alreadyPending) {
-      return { ok: false, message: "Masih ada pengajuan tarik tunai yang menunggu persetujuan bendahara" };
-    }
-
+  const requestWithdrawal: StoreContextValue["requestWithdrawal"] = async (catatan) => {
+    if (isLiveFirebase) return postAction("request_withdrawal", { catatan });
+    if (!currentUser || currentUser.role !== "nasabah" || currentUser.saldo <= 0) return { ok: false, message: "Tidak dapat mengajukan tarik tunai" };
     const wdId = newId("wd");
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      withdrawals: [
-        {
-          id: wdId,
-          unitId: APP_CONFIG.unitId,
-          nasabahId: currentUser.uid,
-          nominal: currentUser.saldo,
-          status: "menunggu",
-          sumber: "nasabah",
-          catatan: catatan.trim() || "Pengajuan tarik tunai penuh (saldo menjadi Rp 0)",
-          diajukanPada: now,
-        },
-        ...prev.withdrawals,
-      ],
-      auditLogs: addAudit(
-        prev,
-        "ajukan_tarik_tunai",
-        wdId,
-        `${currentUser.nama} mengajukan tarik tunai penuh Rp ${currentUser.saldo}`,
-      ),
+      withdrawals: [{ id: wdId, unitId: APP_CONFIG.unitId, nasabahId: currentUser.uid, nominal: currentUser.saldo, status: "menunggu", sumber: "nasabah", catatan: catatan.trim() || "Tarik tunai penuh", diajukanPada: new Date().toISOString() }, ...prev.withdrawals],
+      auditLogs: addAudit(prev, "ajukan_tarik_tunai", wdId, `${currentUser.nama} mengajukan tarik tunai`),
     }));
-    return { ok: true, message: "Pengajuan terkirim ke bendahara. Saldo akan menjadi Rp 0 setelah disetujui." };
+    return { ok: true, message: "Pengajuan terkirim ke bendahara." };
   };
 
-  const approveWithdrawal: StoreContextValue["approveWithdrawal"] = (withdrawalId) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat menyetujui tarik tunai" };
-    }
+  const approveWithdrawal: StoreContextValue["approveWithdrawal"] = async (withdrawalId) => {
+    if (isLiveFirebase) return postAction("approve_withdrawal", { withdrawalId });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const wd = state.withdrawals.find((w) => w.id === withdrawalId);
-    if (!wd || wd.status !== "menunggu") return { ok: false, message: "Pengajuan tidak valid atau sudah diproses" };
-    const nasabah = state.users.find((u) => u.uid === wd.nasabahId);
-    if (!nasabah) return { ok: false, message: "Nasabah tidak ditemukan" };
-
-    const amountSettled = nasabah.saldo; // Pastikan saldo tepat menjadi 0
-    const now = new Date().toISOString();
-
+    const nasabah = state.users.find((u) => u.uid === wd?.nasabahId);
+    if (!wd || !nasabah) return { ok: false, message: "Data tidak valid" };
     setState((prev) => ({
       ...prev,
-      withdrawals: prev.withdrawals.map((w) =>
-        w.id === withdrawalId
-          ? { ...w, nominal: amountSettled, status: "disetujui", diprosesOleh: currentUser.uid, diprosesPada: now }
-          : w,
-      ),
+      withdrawals: prev.withdrawals.map((w) => (w.id === withdrawalId ? { ...w, nominal: nasabah.saldo, status: "disetujui", diprosesOleh: currentUser.uid, diprosesPada: new Date().toISOString() } : w)),
       users: prev.users.map((u) => (u.uid === nasabah.uid ? { ...u, saldo: 0 } : u)),
-      auditLogs: addAudit(
-        prev,
-        "setujui_tarik_tunai",
-        withdrawalId,
-        `Tarik tunai penuh ${nasabah.nama} disetujui: Rp ${amountSettled} (saldo menjadi Rp 0)`,
-      ),
+      auditLogs: addAudit(prev, "setujui_tarik_tunai", withdrawalId, `Tarik tunai ${nasabah.nama} disetujui`),
     }));
-    return { ok: true, message: `Tarik tunai ${nasabah.nama} disetujui. Saldo sekarang Rp 0.` };
+    return { ok: true, message: `Tarik tunai disetujui. Saldo sekarang Rp 0.` };
   };
 
-  const rejectWithdrawal: StoreContextValue["rejectWithdrawal"] = (withdrawalId, alasan) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Akses ditolak" };
-    }
-    const wd = state.withdrawals.find((w) => w.id === withdrawalId);
-    if (!wd || wd.status !== "menunggu") return { ok: false, message: "Pengajuan tidak valid" };
-    const now = new Date().toISOString();
+  const rejectWithdrawal: StoreContextValue["rejectWithdrawal"] = async (withdrawalId, alasan) => {
+    if (isLiveFirebase) return postAction("reject_withdrawal", { withdrawalId, alasan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     setState((prev) => ({
       ...prev,
-      withdrawals: prev.withdrawals.map((w) =>
-        w.id === withdrawalId
-          ? {
-              ...w,
-              status: "ditolak",
-              catatan: alasan.trim() ? `${w.catatan} | Ditolak: ${alasan.trim()}` : w.catatan,
-              diprosesOleh: currentUser.uid,
-              diprosesPada: now,
-            }
-          : w,
-      ),
-      auditLogs: addAudit(prev, "tolak_tarik_tunai", withdrawalId, `Pengajuan tarik tunai ditolak: ${alasan.trim() || "-"}`),
+      withdrawals: prev.withdrawals.map((w) => (w.id === withdrawalId ? { ...w, status: "ditolak", diprosesOleh: currentUser.uid, diprosesPada: new Date().toISOString() } : w)),
+      auditLogs: addAudit(prev, "tolak_tarik_tunai", withdrawalId, `Ditolak: ${alasan}`),
     }));
     return { ok: true, message: "Pengajuan ditolak" };
   };
 
-  const directWithdrawal: StoreContextValue["directWithdrawal"] = (nasabahId, catatan) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat memproses tarik tunai" };
-    }
-    const nasabah = state.users.find((u) => u.uid === nasabahId && u.role === "nasabah");
-    if (!nasabah) return { ok: false, message: "Nasabah tidak ditemukan" };
-    if (nasabah.saldo <= 0) return { ok: false, message: "Saldo nasabah sudah Rp 0" };
-
+  const directWithdrawal: StoreContextValue["directWithdrawal"] = async (nasabahId, catatan) => {
+    if (isLiveFirebase) return postAction("direct_withdrawal", { nasabahId, catatan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    const nasabah = state.users.find((u) => u.uid === nasabahId);
+    if (!nasabah || nasabah.saldo <= 0) return { ok: false, message: "Saldo sudah Rp 0" };
     const wdId = newId("wd");
     const now = new Date().toISOString();
-    const amountSettled = nasabah.saldo;
-
     setState((prev) => ({
       ...prev,
-      withdrawals: [
-        {
-          id: wdId,
-          unitId: APP_CONFIG.unitId,
-          nasabahId,
-          nominal: amountSettled,
-          status: "disetujui",
-          sumber: "bendahara",
-          catatan: catatan.trim() || "Tarik tunai langsung (lapor ke bendahara)",
-          diajukanPada: now,
-          diprosesOleh: currentUser.uid,
-          diprosesPada: now,
-        },
-        ...prev.withdrawals.map((w) =>
-          w.nasabahId === nasabahId && w.status === "menunggu"
-            ? { ...w, status: "disetujui" as const, diprosesOleh: currentUser.uid, diprosesPada: now }
-            : w,
-        ),
-      ],
+      withdrawals: [{ id: wdId, unitId: APP_CONFIG.unitId, nasabahId, nominal: nasabah.saldo, status: "disetujui", sumber: "bendahara", catatan: catatan.trim() || "Tarik tunai langsung", diajukanPada: now, diprosesOleh: currentUser.uid, diprosesPada: now }, ...prev.withdrawals],
       users: prev.users.map((u) => (u.uid === nasabahId ? { ...u, saldo: 0 } : u)),
-      auditLogs: addAudit(
-        prev,
-        "tarik_tunai_langsung",
-        wdId,
-        `Tarik tunai langsung ${nasabah.nama}: Rp ${amountSettled} (saldo menjadi Rp 0)`,
-      ),
+      auditLogs: addAudit(prev, "tarik_tunai_langsung", wdId, `Tarik tunai langsung ${nasabah.nama}`),
     }));
-    return { ok: true, message: `Tarik tunai ${nasabah.nama} dicatat. Saldo menjadi Rp 0.` };
+    return { ok: true, message: `Tarik tunai dicatat. Saldo menjadi Rp 0.` };
   };
 
-  const createAdjustment: StoreContextValue["createAdjustment"] = (nasabahId, selisihRupiah, alasan, referensiTxId) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Hanya bendahara yang dapat membuat jurnal koreksi" };
-    }
-    if (!Number.isInteger(selisihRupiah) || selisihRupiah === 0) {
-      return { ok: false, message: "Nominal koreksi harus bilangan bulat tidak nol" };
-    }
-    if (!alasan.trim()) return { ok: false, message: "Alasan koreksi wajib diisi" };
-    const nasabah = state.users.find((u) => u.uid === nasabahId && u.role === "nasabah");
-    if (!nasabah) return { ok: false, message: "Nasabah tidak ditemukan" };
-
+  const createAdjustment: StoreContextValue["createAdjustment"] = async (nasabahId, selisihRupiah, alasan, referensiTxId) => {
+    if (isLiveFirebase) return postAction("create_adjustment", { nasabahId, selisihRupiah, alasan, referensiTxId });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const jId = newId("jrn");
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      adjustments: [
-        {
-          id: jId,
-          unitId: APP_CONFIG.unitId,
-          nasabahId,
-          referensiTxId: referensiTxId || undefined,
-          selisihRupiah,
-          alasan: alasan.trim(),
-          dibuatOleh: currentUser.uid,
-          tanggal: now,
-        },
-        ...prev.adjustments,
-      ],
-      users: prev.users.map((u) =>
-        u.uid === nasabahId ? { ...u, saldo: Math.max(0, u.saldo + selisihRupiah) } : u,
-      ),
-      auditLogs: addAudit(
-        prev,
-        "jurnal_koreksi",
-        jId,
-        `Koreksi saldo ${nasabah.nama}: ${selisihRupiah > 0 ? "+" : ""}${selisihRupiah} (${alasan.trim()})`,
-      ),
+      adjustments: [{ id: jId, unitId: APP_CONFIG.unitId, nasabahId, referensiTxId, selisihRupiah, alasan, dibuatOleh: currentUser.uid, tanggal: new Date().toISOString() }, ...prev.adjustments],
+      users: prev.users.map((u) => (u.uid === nasabahId ? { ...u, saldo: Math.max(0, u.saldo + selisihRupiah) } : u)),
+      auditLogs: addAudit(prev, "jurnal_koreksi", jId, `Koreksi saldo: ${selisihRupiah}`),
     }));
     return { ok: true, message: "Jurnal penyesuaian tersimpan" };
   };
 
-  const addCashEntry: StoreContextValue["addCashEntry"] = (tipe, nominal, keterangan) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Akses ditolak" };
-    }
-    if (!Number.isInteger(nominal) || nominal <= 0) {
-      return { ok: false, message: "Nominal harus bilangan bulat positif" };
-    }
-    if (!keterangan.trim()) return { ok: false, message: "Keterangan wajib diisi" };
-
+  const addCashEntry: StoreContextValue["addCashEntry"] = async (tipe, nominal, keterangan) => {
+    if (isLiveFirebase) return postAction("add_cash_entry", { tipe, nominal, keterangan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const kId = newId("kas");
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      cashEntries: [
-        {
-          id: kId,
-          unitId: APP_CONFIG.unitId,
-          tipe,
-          nominal,
-          keterangan: keterangan.trim(),
-          tanggal: now,
-          dibuatOleh: currentUser.uid,
-        },
-        ...prev.cashEntries,
-      ],
-      auditLogs: addAudit(prev, "catat_kas", kId, `${tipe}: Rp ${nominal} (${keterangan.trim()})`),
+      cashEntries: [{ id: kId, unitId: APP_CONFIG.unitId, tipe, nominal, keterangan, tanggal: new Date().toISOString(), dibuatOleh: currentUser.uid }, ...prev.cashEntries],
+      auditLogs: addAudit(prev, "catat_kas", kId, `${tipe}: Rp ${nominal}`),
     }));
-    return { ok: true, message: "Catatan kas pengelola disimpan" };
+    return { ok: true, message: "Catatan kas disimpan" };
   };
 
-  const addCollectorSale: StoreContextValue["addCollectorSale"] = (
-    pengepul,
-    totalBeratGram,
-    totalNilaiJual,
-    keterangan,
-  ) => {
-    if (!currentUser || currentUser.role !== "bendahara") {
-      return { ok: false, message: "Akses ditolak" };
-    }
-    if (!pengepul.trim() || totalBeratGram <= 0 || totalNilaiJual <= 0) {
-      return { ok: false, message: "Nama pengepul, berat, dan nilai jual wajib diisi dengan benar" };
-    }
+  const addCollectorSale: StoreContextValue["addCollectorSale"] = async (pengepul, totalBeratGram, totalNilaiJual, keterangan) => {
+    if (isLiveFirebase) return postAction("add_collector_sale", { pengepul, totalBeratGram, totalNilaiJual, keterangan });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
     const jId = newId("jual");
-    const now = new Date().toISOString();
     setState((prev) => ({
       ...prev,
-      collectorSales: [
-        {
-          id: jId,
-          unitId: APP_CONFIG.unitId,
-          tanggal: now,
-          pengepul: pengepul.trim(),
-          totalBeratGram,
-          totalNilaiJual,
-          keterangan: keterangan.trim(),
-          dibuatOleh: currentUser.uid,
-        },
-        ...prev.collectorSales,
-      ],
-      auditLogs: addAudit(prev, "jual_pengepul", jId, `Penjualan ke ${pengepul.trim()}: Rp ${totalNilaiJual}`),
+      collectorSales: [{ id: jId, unitId: APP_CONFIG.unitId, tanggal: new Date().toISOString(), pengepul, totalBeratGram, totalNilaiJual, keterangan, dibuatOleh: currentUser.uid }, ...prev.collectorSales],
+      auditLogs: addAudit(prev, "jual_pengepul", jId, `Penjualan ke ${pengepul}: Rp ${totalNilaiJual}`),
     }));
-    return { ok: true, message: "Penjualan ke pengepul dicatat" };
+    return { ok: true, message: "Penjualan dicatat" };
   };
 
   const resetDemoData = () => {
+    if (isLiveFirebase) return;
     window.localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
   };
@@ -858,9 +685,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const value: StoreContextValue = {
     state,
     hydrated,
+    isLiveFirebase,
     currentUser,
     sessionMessage,
     clearSessionMessage,
+    refreshState,
     login,
     logout,
     changePassword,

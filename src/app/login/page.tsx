@@ -7,23 +7,23 @@ import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
 export default function LoginPage() {
-  const { login, state, sessionMessage, clearSessionMessage } = useStore();
+  const { login, state, isLiveFirebase, sessionMessage, clearSessionMessage } = useStore();
   const router = useRouter();
   const [mode, setMode] = useState<"nasabah" | "pengurus">("nasabah");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     clearSessionMessage();
-    const res = login(identifier, password, mode);
+    const res = await login(identifier, password, mode);
     if (!res.ok) {
       setError(res.message);
       return;
     }
-    const logged = state.users.find((u) =>
+    const logged = res.user ?? state.users.find((u) =>
       mode === "nasabah"
         ? u.role === "nasabah" && u.noRekening?.toLowerCase() === identifier.trim().toLowerCase()
         : (u.role === "bendahara" || u.role === "petugas") &&
@@ -156,6 +156,7 @@ export default function LoginPage() {
         </section>
 
         {/* Demo Quick-Fill Panel (Prototype Only) */}
+        {!isLiveFirebase && (
         <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
           <div className="px-4 py-2.5 bg-[#f7f9f8] border-b border-[#e1e5e3] flex items-center gap-1.5 text-xs font-semibold text-[#1a3d4a]">
             <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
@@ -188,6 +189,7 @@ export default function LoginPage() {
             </button>
           </div>
         </section>
+        )}
       </div>
     </main>
   );
