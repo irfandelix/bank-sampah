@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { generateAccountNumber, nextAccountSequence } from "./account-number";
+import { formatUnitCode, generateAccountNumber, nextAccountSequence } from "./account-number";
 import { APP_CONFIG } from "./config";
 import { calculateDepositTotals, getFridayOfWeek, toISODate } from "./pricing";
 import { INITIAL_STATE } from "./seed";
@@ -61,6 +61,15 @@ interface StoreContextValue {
   login: (identifier: string, password: string, mode: "nasabah" | "pengurus") => Promise<ActionResult>;
   logout: () => Promise<void>;
   changePassword: (newPassword: string) => Promise<ActionResult>;
+  createUnit: (input: {
+    namaUnit: string;
+    alamat?: string;
+    adminNama: string;
+    adminUsername: string;
+    adminNoHp?: string;
+  }) => Promise<ActionResult>;
+  toggleUnitStatus: (unitId: string, status: "aktif" | "nonaktif") => Promise<ActionResult>;
+  resetUnitAdminPassword: (unitId: string) => Promise<ActionResult>;
   createAccount: (input: {
     nama: string;
     role: Role;
@@ -356,6 +365,63 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Password berhasil diperbarui" };
   };
 
+  const createUnit: StoreContextValue["createUnit"] = async (input) => {
+    if (isLiveFirebase) return postAction("create_unit", input);
+    if (!currentUser || currentUser.role !== "bendahara" || !currentUser.isInduk) {
+      return { ok: false, message: "Hanya Bendahara Pusat DLH yang dapat menambah unit" };
+    }
+    const namaUnit = input.namaUnit.trim();
+    const adminNama = input.adminNama.trim();
+    const adminUsername = input.adminUsername.trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    if (!namaUnit || !adminNama || !adminUsername) {
+      return { ok: false, message: "Nama unit, nama admin, dan username wajib diisi" };
+    }
+    const existingUnits = state.units ?? [];
+    const nextCode = formatUnitCode(existingUnits.length + 1);
+    const newUnitId = namaUnit.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `unit-${nextCode}`;
+    const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
+    const now = new Date().toISOString();
+    const adminUid = newId("u");
+    setState((prev) => ({
+      ...prev,
+      units: [
+        ...(prev.units ?? []),
+        {
+          id: newUnitId,
+          unitCode: nextCode,
+          nama: namaUnit,
+          alamat: input.alamat?.trim() || undefined,
+          isInduk: false,
+          status: "aktif",
+          adminUid,
+          adminUsername,
+          adminNama,
+          adminNoHp: input.adminNoHp?.trim() || undefined,
+          createdAt: now,
+        },
+      ],
+      auditLogs: addAudit(prev, "buat_unit", newUnitId, `Unit baru ${namaUnit} (kode ${nextCode}), admin @${adminUsername}`),
+    }));
+    return { ok: true, message: `Unit "${namaUnit}" dibuat (kode ${nextCode})`, accountNumber: adminUsername, tempPassword };
+  };
+
+  const toggleUnitStatus: StoreContextValue["toggleUnitStatus"] = async (unitId, status) => {
+    if (isLiveFirebase) return postAction("toggle_unit_status", { unitId, status });
+    setState((prev) => ({
+      ...prev,
+      units: (prev.units ?? []).map((u) => (u.id === unitId ? { ...u, status } : u)),
+      auditLogs: addAudit(prev, "ubah_status_unit", unitId, `Status unit ${unitId} menjadi ${status}`),
+    }));
+    return { ok: true, message: `Status unit diubah ke ${status}` };
+  };
+
+  const resetUnitAdminPassword: StoreContextValue["resetUnitAdminPassword"] = async (unitId) => {
+    if (isLiveFirebase) return postAction("reset_unit_admin_password", { unitId });
+    const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
+    const unit = (state.units ?? []).find((u) => u.id === unitId);
+    return { ok: true, message: `Password baru dibuat untuk admin ${unit?.nama ?? unitId}`, accountNumber: unit?.adminUsername, tempPassword };
+  };
+
   const createAccount: StoreContextValue["createAccount"] = async (input) => {
     if (isLiveFirebase) return postAction("create_account", input);
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
@@ -363,10 +429,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (!cleanName) return { ok: false, message: "Nama wajib diisi" };
     const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
     const now = new Date().toISOString();
-    const year = new Date().getFullYear();
+    const uCode = currentUser.unitCode ?? "01";
 
     if (input.role === "nasabah") {
-      const noRekening = generateAccountNumber(year, nextAccountSequence(state.users.map((u) => u.noRekening), year));
+      const noRekening = generateAccountNumber(uCode, nextAccountSequence(state.users.map((u) => u.noRekening), uCode));
       const uid = newId("u");
       setState((prev) => ({
         ...prev,
@@ -457,9 +523,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const importNasabahBatch: StoreContextValue["importNasabahBatch"] = async (rows) => {
     if (isLiveFirebase) return postAction<ActionResult & { created: CreatedNasabah[] }>("import_nasabah_batch", { rows });
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak", created: [] };
-    const year = new Date().getFullYear();
     const now = new Date().toISOString();
-    let seq = nextAccountSequence(state.users.map((u) => u.noRekening), year);
+    const uCode = currentUser.unitCode ?? "01";
+    let seq = nextAccountSequence(state.users.map((u) => u.noRekening), uCode);
     const existingNames = new Set(state.users.filter((u) => u.role === "nasabah").map((u) => u.nama.toLowerCase()));
     const newUsers: UserAccount[] = [];
     const created: CreatedNasabah[] = [];
@@ -467,7 +533,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const cleanName = raw.nama.trim();
       if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
       existingNames.add(cleanName.toLowerCase());
-      const noRekening = generateAccountNumber(year, seq++);
+      const noRekening = generateAccountNumber(uCode, seq++);
       const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
       const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
       newUsers.push({
@@ -699,6 +765,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     login,
     logout,
     changePassword,
+    createUnit,
+    toggleUnitStatus,
+    resetUnitAdminPassword,
     createAccount,
     updateAccountStatus,
     resetUserPassword,

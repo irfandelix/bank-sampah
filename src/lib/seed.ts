@@ -68,10 +68,25 @@ const priceHistory: PriceHistoryEntry[] = [
 
 export const INITIAL_STATE: BankSampahState = {
   currentUserId: null,
+  units: [
+    {
+      id: APP_CONFIG.unitId,
+      unitCode: "01",
+      nama: APP_CONFIG.unitName,
+      isInduk: true,
+      status: "aktif",
+      adminUid: "u-bendahara",
+      adminUsername: "bendahara",
+      adminNama: "Bendahara DLH (Demo)",
+      createdAt: "2026-01-10T08:00:00+07:00",
+    },
+  ],
   users: [
     {
       uid: "u-bendahara",
       unitId: APP_CONFIG.unitId,
+      unitCode: "01",
+      isInduk: true,
       nama: "Bendahara DLH (Demo)",
       role: "bendahara",
       username: "bendahara",

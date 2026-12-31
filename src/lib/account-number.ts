@@ -1,11 +1,17 @@
-// shortcut: format nomor rekening masih menunggu konfirmasi akhir, ganti di satu file ini saat sudah final.
-export function generateAccountNumber(year: number, sequence: number): string {
-  const padded = String(sequence).padStart(3, "0");
-  return `17${year}${padded}`;
+// Format nomor rekening: 17 + kodeUnit (2 digit) + nomorUrut (4 digit), tanpa tanda hubung.
+// Contoh: 17010001 (DLH Pusat / 01), 17020001 (Unit 02), 17030001 (Unit 03).
+export function formatUnitCode(num: number): string {
+  return String(num).padStart(2, "0");
 }
 
-export function nextAccountSequence(existingNumbers: (string | undefined)[], year: number): number {
-  const prefix = `17${year}`;
+export function generateAccountNumber(unitCode: string, sequence: number): string {
+  const code = unitCode.padStart(2, "0").slice(-2);
+  const padded = String(sequence).padStart(4, "0");
+  return `17${code}${padded}`;
+}
+
+export function nextAccountSequence(existingNumbers: (string | undefined)[], unitCode: string): number {
+  const prefix = `17${unitCode.padStart(2, "0").slice(-2)}`;
   let max = 0;
   for (const num of existingNumbers) {
     if (!num || !num.startsWith(prefix)) continue;

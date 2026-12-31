@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { appendAuditServer, forbidden, getSessionUser, jsonNoStore, unauthorized } from "@/lib/auth-session";
-import { generateAccountNumber } from "@/lib/account-number";
+import { formatUnitCode, generateAccountNumber } from "@/lib/account-number";
 import { APP_CONFIG } from "@/lib/config";
 import { getAdminAuth, getAdminDb, toInternalAuthEmail } from "@/lib/firebase-admin";
 import { calculateDepositTotals, getFridayOfWeek, toISODate } from "@/lib/pricing";
-import type { AccountStatus, CashEntry, DepositTransaction, NasabahType, Role, UserAccount, WasteCategory } from "@/lib/types";
+import type { AccountStatus, CashEntry, DepositTransaction, NasabahType, Role, UnitInfo, UserAccount, WasteCategory } from "@/lib/types";
 
 function randPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
@@ -28,7 +28,164 @@ export async function POST(req: NextRequest) {
   const now = new Date().toISOString();
 
   try {
-    // 1. CREATE ACCOUNT (bendahara)
+    const unitId = user.unitId || APP_CONFIG.unitId;
+    const unitCode = user.unitCode || "01";
+
+    // 0. MULTI-UNIT MANAGEMENT (KHUSUS BENDAHARA INDUK DLH)
+    if (action === "create_unit") {
+      if (user.role !== "bendahara" || !user.isInduk) return forbidden("Hanya Bendahara Pusat DLH yang dapat menambah unit.");
+      const namaUnit = String(payload.namaUnit ?? "").trim();
+      const alamat = String(payload.alamat ?? "").trim();
+      const adminNama = String(payload.adminNama ?? "").trim();
+      const adminUsername = String(payload.adminUsername ?? "").trim().toLowerCase().replace(/[^a-z0-9._-]/g, "");
+      const adminNoHp = String(payload.adminNoHp ?? "").trim() || undefined;
+      if (!namaUnit || !adminNama || !adminUsername) {
+        return jsonNoStore({ ok: false, message: "Nama unit, nama admin, dan username wajib diisi" }, 400);
+      }
+
+      const aliasSnap = await db.collection("auth_aliases").doc(adminUsername).get();
+      if (aliasSnap.exists) return jsonNoStore({ ok: false, message: "Username admin unit sudah digunakan" }, 409);
+
+      const unitCounterRef = db.collection("counters").doc("units");
+      const nextCodeNum = await db.runTransaction(async (t) => {
+        const snap = await t.get(unitCounterRef);
+        const next = (snap.exists ? Number(snap.data()?.lastUnitCode || 1) : 1) + 1;
+        t.set(unitCounterRef, { lastUnitCode: next }, { merge: true });
+        return next;
+      });
+      const newUnitCode = formatUnitCode(nextCodeNum);
+      const slugBase = namaUnit.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || `unit-${newUnitCode}`;
+      const newUnitId = (await db.collection("units").doc(slugBase).get()).exists ? `${slugBase}-${newUnitCode}` : slugBase;
+      const tempPassword = randPin();
+
+      const adminAuth = await auth.createUser({
+        email: toInternalAuthEmail(adminUsername),
+        password: tempPassword,
+        displayName: adminNama,
+      });
+
+      const parentCats = await db.collection("kategori_sampah").where("unitId", "==", unitId).get();
+      const fridayISO = toISODate(getFridayOfWeek(new Date()));
+      const batch = db.batch();
+
+      const unitDoc: UnitInfo = {
+        id: newUnitId,
+        unitCode: newUnitCode,
+        nama: namaUnit,
+        ...(alamat ? { alamat } : {}),
+        isInduk: false,
+        status: "aktif",
+        adminUid: adminAuth.uid,
+        adminUsername,
+        adminNama,
+        ...(adminNoHp ? { adminNoHp } : {}),
+        createdAt: now,
+      };
+      batch.set(db.collection("units").doc(newUnitId), unitDoc);
+      batch.set(db.collection("users").doc(adminAuth.uid), {
+        uid: adminAuth.uid,
+        unitId: newUnitId,
+        unitCode: newUnitCode,
+        isInduk: false,
+        nama: adminNama,
+        role: "bendahara",
+        username: adminUsername,
+        ...(adminNoHp ? { noHp: adminNoHp } : {}),
+        saldo: 0,
+        statusAkun: "aktif",
+        mustChangePassword: true,
+        createdAt: now,
+        statusUpdatedAt: now,
+      });
+      batch.set(db.collection("auth_aliases").doc(adminUsername), {
+        uid: adminAuth.uid,
+        role: "bendahara",
+        statusAkun: "aktif",
+      });
+
+      for (const doc of parentCats.docs) {
+        const c = doc.data() as WasteCategory;
+        const clonedSlug = String(c.nama).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || doc.id;
+        const newCatId = `${newUnitId}--${clonedSlug}`;
+        batch.set(db.collection("kategori_sampah").doc(newCatId), {
+          id: newCatId,
+          unitId: newUnitId,
+          nama: c.nama,
+          satuan: "kg",
+          hargaPerKg: c.hargaPerKg,
+          updatedAt: now,
+        });
+        const phRef = db.collection("riwayat_harga").doc();
+        batch.set(phRef, {
+          id: phRef.id,
+          unitId: newUnitId,
+          sampahId: newCatId,
+          hargaPerKg: c.hargaPerKg,
+          berlakuMulai: now,
+          tanggalAcuanJumat: fridayISO,
+          diubahOleh: user.uid,
+          catatan: `Template awal dari ${APP_CONFIG.unitName}`,
+        });
+      }
+      await batch.commit();
+
+      await appendAuditServer(
+        user,
+        "buat_unit",
+        newUnitId,
+        `Unit baru ${namaUnit} (kode ${newUnitCode}), admin @${adminUsername}`,
+      );
+      return jsonNoStore({
+        ok: true,
+        message: `Unit "${namaUnit}" (kode ${newUnitCode}) berhasil dibuat`,
+        accountNumber: adminUsername,
+        tempPassword,
+      });
+    }
+
+    if (action === "toggle_unit_status") {
+      if (user.role !== "bendahara" || !user.isInduk) return forbidden("Hanya Bendahara Pusat DLH yang dapat mengubah status unit.");
+      const targetUnitId = String(payload.unitId ?? "");
+      const status = payload.status === "nonaktif" ? "nonaktif" : "aktif";
+      const ref = db.collection("units").doc(targetUnitId);
+      const snap = await ref.get();
+      if (!snap.exists) return jsonNoStore({ ok: false, message: "Unit tidak ditemukan" }, 404);
+      const uData = snap.data() as UnitInfo;
+      if (uData.isInduk) return jsonNoStore({ ok: false, message: "Unit induk DLH tidak dapat dinonaktifkan" }, 400);
+
+      await ref.update({ status });
+      if (uData.adminUid && uData.adminUsername) {
+        const batch = db.batch();
+        batch.update(db.collection("users").doc(uData.adminUid), { statusAkun: status, statusUpdatedAt: now });
+        batch.update(db.collection("auth_aliases").doc(uData.adminUsername.toLowerCase()), { statusAkun: status });
+        await batch.commit();
+        if (status !== "aktif") await auth.revokeRefreshTokens(uData.adminUid);
+      }
+      await appendAuditServer(user, "ubah_status_unit", targetUnitId, `Unit ${uData.nama}: status menjadi ${status}`);
+      return jsonNoStore({ ok: true, message: `Status unit "${uData.nama}" diubah ke ${status}` });
+    }
+
+    if (action === "reset_unit_admin_password") {
+      if (user.role !== "bendahara" || !user.isInduk) return forbidden("Hanya Bendahara Pusat DLH yang dapat mereset password admin unit.");
+      const targetUnitId = String(payload.unitId ?? "");
+      const snap = await db.collection("units").doc(targetUnitId).get();
+      if (!snap.exists) return jsonNoStore({ ok: false, message: "Unit tidak ditemukan" }, 404);
+      const uData = snap.data() as UnitInfo;
+      if (!uData.adminUid) return jsonNoStore({ ok: false, message: "Admin unit tidak ditemukan" }, 404);
+      const tempPassword = randPin();
+      await auth.updateUser(uData.adminUid, { password: tempPassword });
+      await auth.revokeRefreshTokens(uData.adminUid);
+      await db.collection("users").doc(uData.adminUid).update({ mustChangePassword: true });
+      await appendAuditServer(user, "reset_password_admin_unit", uData.adminUid, `Reset password admin unit ${uData.nama} (@${uData.adminUsername})`);
+      return jsonNoStore({
+        ok: true,
+        message: `Password baru dibuat untuk admin ${uData.nama}`,
+        accountNumber: uData.adminUsername,
+        tempPassword,
+      });
+    }
+
+    // 1. CREATE ACCOUNT (bendahara, terisolasi per unit)
     if (action === "create_account") {
       if (user.role !== "bendahara") return forbidden();
       const nama = String(payload.nama ?? "").trim();
@@ -42,15 +199,14 @@ export async function POST(req: NextRequest) {
       const tempPassword = randPin();
       let loginId = "";
       if (role === "nasabah") {
-        const year = new Date().getFullYear();
-        const counterRef = db.collection("counters").doc(`rekening-${year}`);
+        const counterRef = db.collection("counters").doc(`rekening-${unitCode}`);
         const seq = await db.runTransaction(async (tx) => {
           const snap = await tx.get(counterRef);
           const next = (snap.exists ? Number(snap.data()?.lastSeq || 0) : 0) + 1;
           tx.set(counterRef, { lastSeq: next }, { merge: true });
           return next;
         });
-        loginId = generateAccountNumber(year, seq);
+        loginId = generateAccountNumber(unitCode, seq);
       } else {
         loginId = String(payload.username ?? "").trim().toLowerCase();
         if (!loginId) return jsonNoStore({ ok: false, message: "Username wajib diisi" }, 400);
@@ -66,7 +222,9 @@ export async function POST(req: NextRequest) {
 
       const docData: Omit<UserAccount, "passwordDemo"> = {
         uid: authRecord.uid,
-        unitId: APP_CONFIG.unitId,
+        unitId,
+        unitCode,
+        isInduk: role === "bendahara" ? Boolean(user.isInduk) && unitId === APP_CONFIG.unitId : false,
         nama,
         role,
         ...(role === "nasabah" ? { tipeNasabah, noRekening: loginId } : { username: loginId }),
@@ -95,9 +253,8 @@ export async function POST(req: NextRequest) {
     if (action === "import_nasabah_batch") {
       if (user.role !== "bendahara") return forbidden();
       const rows = Array.isArray(payload.rows) ? (payload.rows as { nama?: string; tipeNasabah?: NasabahType; noHp?: string }[]) : [];
-      const existingSnap = await db.collection("users").where("role", "==", "nasabah").get();
+      const existingSnap = await db.collection("users").where("unitId", "==", unitId).where("role", "==", "nasabah").get();
       const existingNames = new Set(existingSnap.docs.map((d) => String(d.data().nama ?? "").toLowerCase()));
-      const year = new Date().getFullYear();
       const created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] = [];
 
       for (const raw of rows) {
@@ -105,14 +262,14 @@ export async function POST(req: NextRequest) {
         if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
         existingNames.add(cleanName.toLowerCase());
 
-        const counterRef = db.collection("counters").doc(`rekening-${year}`);
+        const counterRef = db.collection("counters").doc(`rekening-${unitCode}`);
         const seq = await db.runTransaction(async (tx) => {
           const snap = await tx.get(counterRef);
           const next = (snap.exists ? Number(snap.data()?.lastSeq || 0) : 0) + 1;
           tx.set(counterRef, { lastSeq: next }, { merge: true });
           return next;
         });
-        const noRekening = generateAccountNumber(year, seq);
+        const noRekening = generateAccountNumber(unitCode, seq);
         const tempPassword = randPin();
         const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
         const noHp = String(raw.noHp ?? "").trim() || undefined;
@@ -125,7 +282,9 @@ export async function POST(req: NextRequest) {
         const batch = db.batch();
         batch.set(db.collection("users").doc(authRecord.uid), {
           uid: authRecord.uid,
-          unitId: APP_CONFIG.unitId,
+          unitId,
+          unitCode,
+          isInduk: false,
           nama: cleanName,
           role: "nasabah",
           tipeNasabah,
@@ -173,6 +332,7 @@ export async function POST(req: NextRequest) {
       const targetSnap = await targetRef.get();
       if (!targetSnap.exists) return jsonNoStore({ ok: false, message: "Akun tidak ditemukan" }, 404);
       const target = targetSnap.data() as UserAccount;
+      if (target.unitId !== unitId) return forbidden("Tidak dapat mengubah akun unit lain");
       if (status === "arsip" && target.saldo > 0) {
         return jsonNoStore({ ok: false, message: "Saldo harus Rp 0 sebelum diarsipkan" }, 400);
       }
@@ -197,6 +357,7 @@ export async function POST(req: NextRequest) {
       const targetSnap = await db.collection("users").doc(uid).get();
       if (!targetSnap.exists) return jsonNoStore({ ok: false, message: "Akun tidak ditemukan" }, 404);
       const target = targetSnap.data() as UserAccount;
+      if (target.unitId !== unitId && !user.isInduk) return forbidden("Tidak dapat mereset akun unit lain");
       const tempPassword = randPin();
 
       await auth.updateUser(uid, { password: tempPassword });
@@ -226,6 +387,7 @@ export async function POST(req: NextRequest) {
       const catSnap = await catRef.get();
       if (!catSnap.exists) return jsonNoStore({ ok: false, message: "Kategori tidak ditemukan" }, 404);
       const cat = catSnap.data() as WasteCategory;
+      if (cat.unitId !== unitId) return forbidden("Tidak dapat mengubah harga unit lain");
 
       const updateDate = tanggalISO ? new Date(`${tanggalISO}T09:00:00+07:00`) : new Date();
       const fridayISO = toISODate(getFridayOfWeek(updateDate));
@@ -234,7 +396,7 @@ export async function POST(req: NextRequest) {
       batch.update(catRef, { hargaPerKg: newPrice, updatedAt: updateDate.toISOString() });
       batch.set(phRef, {
         id: phRef.id,
-        unitId: APP_CONFIG.unitId,
+        unitId,
         sampahId,
         hargaPerKg: newPrice,
         berlakuMulai: updateDate.toISOString(),
@@ -254,7 +416,7 @@ export async function POST(req: NextRequest) {
       if (!nama || !Number.isInteger(hargaPerKg) || hargaPerKg <= 0) {
         return jsonNoStore({ ok: false, message: "Nama kategori dan harga awal wajib diisi" }, 400);
       }
-      const slug = nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kategori";
+      const slug = `${unitId}--${nama.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "kategori"}`;
       const existing = await db.collection("kategori_sampah").doc(slug).get();
       const id = existing.exists ? `${slug}-${Date.now().toString(36)}` : slug;
       const fridayISO = toISODate(getFridayOfWeek(new Date()));
@@ -262,7 +424,7 @@ export async function POST(req: NextRequest) {
       const batch = db.batch();
       batch.set(db.collection("kategori_sampah").doc(id), {
         id,
-        unitId: APP_CONFIG.unitId,
+        unitId,
         nama,
         satuan: "kg",
         hargaPerKg,
@@ -270,7 +432,7 @@ export async function POST(req: NextRequest) {
       });
       batch.set(phRef, {
         id: phRef.id,
-        unitId: APP_CONFIG.unitId,
+        unitId,
         sampahId: id,
         hargaPerKg,
         berlakuMulai: now,
@@ -291,6 +453,7 @@ export async function POST(req: NextRequest) {
       const ref = db.collection("kategori_sampah").doc(sampahId);
       const snap = await ref.get();
       if (!snap.exists) return jsonNoStore({ ok: false, message: "Kategori tidak ditemukan" }, 404);
+      if (snap.data()?.unitId !== unitId) return forbidden("Tidak dapat mengubah kategori unit lain");
       const oldName = String(snap.data()?.nama ?? "");
       await ref.update({ nama: newName, updatedAt: now });
       await appendAuditServer(user, "ubah_kategori", sampahId, `Ubah nama kategori: "${oldName}" menjadi "${newName}"`);
@@ -303,7 +466,8 @@ export async function POST(req: NextRequest) {
       const ref = db.collection("kategori_sampah").doc(sampahId);
       const snap = await ref.get();
       if (!snap.exists) return jsonNoStore({ ok: false, message: "Kategori tidak ditemukan" }, 404);
-      const depSnap = await db.collection("transaksi_setor").get();
+      if (snap.data()?.unitId !== unitId) return forbidden("Tidak dapat menghapus kategori unit lain");
+      const depSnap = await db.collection("transaksi_setor").where("unitId", "==", unitId).get();
       const used = depSnap.docs.some((d) =>
         ((d.data().items as { sampahId: string }[]) ?? []).some((i) => i.sampahId === sampahId),
       );
@@ -323,7 +487,7 @@ export async function POST(req: NextRequest) {
         return jsonNoStore({ ok: false, message: "Nasabah dan item sampah wajib diisi" }, 400);
       }
 
-      const catSnap = await db.collection("kategori_sampah").get();
+      const catSnap = await db.collection("kategori_sampah").where("unitId", "==", unitId).get();
       const categories = catSnap.docs.map((d) => ({ ...(d.data() as WasteCategory), id: d.id }));
       const calc = calculateDepositTotals(draftItems, categories, APP_CONFIG.nasabahSharePercent);
       if (calc.items.length === 0 || calc.totalKotor <= 0) {
@@ -338,11 +502,11 @@ export async function POST(req: NextRequest) {
         const nSnap = await t.get(nasabahRef);
         if (!nSnap.exists) throw new Error("NOT_FOUND");
         const n = nSnap.data() as UserAccount;
-        if (n.role !== "nasabah" || n.statusAkun !== "aktif") throw new Error("INACTIVE");
+        if (n.role !== "nasabah" || n.statusAkun !== "aktif" || n.unitId !== unitId) throw new Error("INACTIVE");
 
         const txData: DepositTransaction = {
           id: txRef.id,
-          unitId: APP_CONFIG.unitId,
+          unitId,
           nasabahId,
           petugasId: user.uid,
           tanggal: now,
@@ -358,7 +522,7 @@ export async function POST(req: NextRequest) {
         t.update(nasabahRef, { saldo: n.saldo + txData.bagianNasabah });
         t.set(kasRef, {
           id: kasRef.id,
-          unitId: APP_CONFIG.unitId,
+          unitId,
           tipe: "masuk_20",
           nominal: txData.bagianPengelola,
           keterangan: `Bagi hasil 20% setoran ${n.nama}`,
@@ -388,7 +552,7 @@ export async function POST(req: NextRequest) {
       const wdRef = db.collection("tarik_tunai").doc();
       await wdRef.set({
         id: wdRef.id,
-        unitId: APP_CONFIG.unitId,
+        unitId,
         nasabahId: user.uid,
         nominal: user.saldo,
         status: "menunggu",
@@ -452,7 +616,7 @@ export async function POST(req: NextRequest) {
         if (n.saldo <= 0) throw new Error("ZERO_SALDO");
         t.set(wdRef, {
           id: wdRef.id,
-          unitId: APP_CONFIG.unitId,
+          unitId,
           nasabahId,
           nominal: n.saldo,
           status: "disetujui",
@@ -486,7 +650,7 @@ export async function POST(req: NextRequest) {
         const n = nSnap.data() as UserAccount;
         t.set(jRef, {
           id: jRef.id,
-          unitId: APP_CONFIG.unitId,
+          unitId,
           nasabahId,
           selisihRupiah,
           alasan,
@@ -509,7 +673,7 @@ export async function POST(req: NextRequest) {
         return jsonNoStore({ ok: false, message: "Input kas tidak valid" }, 400);
       }
       const kRef = db.collection("buku_kas").doc();
-      await kRef.set({ id: kRef.id, unitId: APP_CONFIG.unitId, tipe, nominal, keterangan, tanggal: now, dibuatOleh: user.uid });
+      await kRef.set({ id: kRef.id, unitId, tipe, nominal, keterangan, tanggal: now, dibuatOleh: user.uid });
       await appendAuditServer(user, "catat_kas", kRef.id, `${tipe}: Rp ${nominal} (${keterangan})`);
       return jsonNoStore({ ok: true, message: "Catatan kas pengelola disimpan" });
     }
@@ -526,7 +690,7 @@ export async function POST(req: NextRequest) {
       const sRef = db.collection("jual_pengepul").doc();
       await sRef.set({
         id: sRef.id,
-        unitId: APP_CONFIG.unitId,
+        unitId,
         tanggal: now,
         pengepul,
         totalBeratGram,

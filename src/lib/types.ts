@@ -2,9 +2,43 @@ export type Role = "bendahara" | "petugas" | "nasabah";
 export type AccountStatus = "aktif" | "nonaktif" | "arsip";
 export type NasabahType = "perorangan" | "unit";
 
+export interface UnitInfo {
+  id: string; // slug mis. "dlh-sragen", "bs-masaran"
+  unitCode: string; // 2 digit mis. "01", "02", "03"
+  nama: string;
+  alamat?: string;
+  isInduk: boolean;
+  status: "aktif" | "nonaktif";
+  adminUid?: string;
+  adminUsername?: string;
+  adminNama?: string;
+  adminNoHp?: string;
+  createdAt: string;
+}
+
+export interface UnitRecapRow {
+  unitId: string;
+  unitCode: string;
+  nama: string;
+  status: "aktif" | "nonaktif";
+  isInduk: boolean;
+  adminUid?: string;
+  adminUsername?: string;
+  adminNama?: string;
+  adminNoHp?: string;
+  nasabahAktif: number;
+  totalBeratGram: number;
+  totalKotor: number;
+  totalTabungan: number;
+  totalPengelola: number;
+  jumlahSetoran: number;
+}
+
 export interface UserAccount {
   uid: string;
   unitId: string;
+  unitCode?: string;
+  isInduk?: boolean;
   nama: string;
   role: Role;
   tipeNasabah?: NasabahType;
@@ -124,6 +158,10 @@ export interface AuditLogEntry {
 export interface BankSampahState {
   currentUserId: string | null;
   lastActivityAt?: number;
+  currentUnit?: UnitInfo;
+  units?: UnitInfo[];
+  allDepositsForInduk?: DepositTransaction[];
+  allUsersForInduk?: Pick<UserAccount, "uid" | "unitId" | "role" | "statusAkun" | "nama" | "username" | "noHp">[];
   users: UserAccount[];
   categories: WasteCategory[];
   priceHistory: PriceHistoryEntry[];

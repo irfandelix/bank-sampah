@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
+  Building2,
   CalendarDays,
   ClipboardList,
   Download,
@@ -49,6 +50,9 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   sesi_habis: { label: "Sesi Berakhir", className: "bg-amber-50 text-amber-800 border-amber-200" },
   ganti_password: { label: "Ganti Password", className: "bg-slate-100 text-slate-700 border-slate-200" },
   create_user: { label: "Akun Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  buat_unit: { label: "Unit Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  ubah_status_unit: { label: "Status Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  reset_password_admin_unit: { label: "Reset PW Admin Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
   import_nasabah: { label: "Import Nasabah CSV", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   reset_password: { label: "Reset Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
@@ -74,6 +78,9 @@ export default function BendaharaPage() {
     currentUser,
     logout,
     resetDemoData,
+    createUnit,
+    toggleUnitStatus,
+    resetUnitAdminPassword,
     createAccount,
     updateAccountStatus,
     resetUserPassword,
@@ -157,6 +164,17 @@ export default function BendaharaPage() {
   const [auditQuery, setAuditQuery] = useState("");
   const [auditPage, setAuditPage] = useState(1);
 
+  // Induk multi-unit state
+  const [unitFilterMode, setUnitFilterMode] = useState<"bulan" | "tahun">("bulan");
+  const [unitFilterMonth, setUnitFilterMonth] = useState("2026-02");
+  const [unitFilterYear, setUnitFilterYear] = useState("2026");
+  const [newUnitName, setNewUnitName] = useState("");
+  const [newUnitAlamat, setNewUnitAlamat] = useState("");
+  const [newUnitAdminNama, setNewUnitAdminNama] = useState("");
+  const [newUnitAdminUsername, setNewUnitAdminUsername] = useState("");
+  const [newUnitAdminHp, setNewUnitAdminHp] = useState("");
+  const [unitCreatedCred, setUnitCreatedCred] = useState<{ namaUnit: string; adminNama: string; username: string; password: string; noHp?: string } | null>(null);
+
   // Recap print state
   const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
   const [recapMonth, setRecapMonth] = useState("2026-02");
@@ -186,6 +204,7 @@ export default function BendaharaPage() {
     { id: "tarik", label: "Tarik Tunai", shortLabel: "Tarik", icon: Banknote, badge: pendingWithdrawals.length },
     { id: "harga", label: "Harga Jumat", shortLabel: "Harga", icon: CalendarDays },
     { id: "rekap", label: "Rekap & Cetak", shortLabel: "Rekap", icon: Printer },
+    ...(currentUser?.isInduk ? [{ id: "semua-unit", label: "Semua Unit", icon: Building2 }] : []),
     { id: "akun", label: "Nasabah & Akun", icon: Users },
     { id: "kas", label: "Kas & Jual", icon: Wallet },
     { id: "audit", label: "Koreksi & Log", icon: ClipboardList },
@@ -365,6 +384,42 @@ export default function BendaharaPage() {
     safeAuditPage * AUDIT_PAGE_SIZE,
   );
 
+  const unitRecapRows = useMemo(() => {
+    const units = state.units ?? [];
+    const deps = state.allDepositsForInduk ?? state.deposits;
+    const allUsers = state.allUsersForInduk ?? state.users;
+    return units.map((u) => {
+      const unitDeps = deps.filter((d) => {
+        if (d.unitId !== u.id) return false;
+        const dt = new Date(d.tanggal);
+        if (Number.isNaN(dt.getTime())) return false;
+        if (unitFilterMode === "tahun") return String(dt.getFullYear()) === unitFilterYear;
+        const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+        return ym === unitFilterMonth;
+      });
+      const nasabahAktif = allUsers.filter(
+        (usr) => usr.unitId === u.id && usr.role === "nasabah" && usr.statusAkun === "aktif",
+      ).length;
+      return {
+        unitId: u.id,
+        unitCode: u.unitCode,
+        nama: u.nama,
+        status: u.status,
+        isInduk: u.isInduk,
+        adminUid: u.adminUid,
+        adminUsername: u.adminUsername,
+        adminNama: u.adminNama,
+        adminNoHp: u.adminNoHp,
+        nasabahAktif,
+        jumlahSetoran: unitDeps.length,
+        totalBeratGram: unitDeps.reduce((s, d) => s + d.items.reduce((a, i) => a + i.beratGram, 0), 0),
+        totalKotor: unitDeps.reduce((s, d) => s + d.totalKotor, 0),
+        totalTabungan: unitDeps.reduce((s, d) => s + d.bagianNasabah, 0),
+        totalPengelola: unitDeps.reduce((s, d) => s + d.bagianPengelola, 0),
+      };
+    });
+  }, [state.units, state.allDepositsForInduk, state.deposits, state.allUsersForInduk, state.users, unitFilterMode, unitFilterMonth, unitFilterYear]);
+
   if (!hydrated || !currentUser || currentUser.role !== "bendahara") {
     return (
       <main className="min-h-screen flex items-center justify-center bg-[#f3f5f4]">
@@ -376,7 +431,7 @@ export default function BendaharaPage() {
   return (
     <AppShell
       user={currentUser}
-      subtitle="Panel Bendahara"
+      subtitle={state.currentUnit?.nama ?? (currentUser.isInduk ? "Bendahara Pusat DLH" : "Panel Bendahara")}
       navItems={navItems}
       activeTab={tab}
       onTabChange={setTab}
@@ -975,6 +1030,303 @@ export default function BendaharaPage() {
             </div>
           </section>
           )}
+        </div>
+      )}
+
+      {/* SEMUA UNIT (KHUSUS BENDAHARA INDUK DLH) */}
+      {tab === "semua-unit" && currentUser.isInduk && (
+        <div className="space-y-4 print-sheet">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-bold text-[#1a3d4a]">Semua Unit Bank Sampah</h1>
+              <p className="text-xs text-[#4b5563]">
+                Monitoring gabungan lintas unit se-Kabupaten Sragen. Tiap unit mengelola harga &amp; transaksi sendiri secara terpisah.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const rows: (string | number)[][] = [
+                    ["REKAP GABUNGAN SEMUA UNIT", APP_CONFIG.institutionName],
+                    ["Periode", unitFilterMode === "tahun" ? `Tahun ${unitFilterYear}` : `Bulan ${unitFilterMonth}`],
+                    [],
+                    ["Kode", "Nama Unit", "Status", "Admin Unit", "Nasabah Aktif", "Jml Setoran", "Total Berat (kg)", "Nilai Kotor (Rp)", "Tabungan Nasabah (Rp)", "Dana Pengelolaan (Rp)"],
+                    ...unitRecapRows.map((r) => [
+                      r.unitCode,
+                      r.nama,
+                      r.status,
+                      r.adminUsername ?? "-",
+                      r.nasabahAktif,
+                      r.jumlahSetoran,
+                      Number((r.totalBeratGram / 1000).toFixed(2)),
+                      r.totalKotor,
+                      r.totalTabungan,
+                      r.totalPengelola,
+                    ]),
+                  ];
+                  downloadCsv(`rekap-semua-unit-${unitFilterMode === "tahun" ? unitFilterYear : unitFilterMonth}.csv`, rows);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f7f9f8] text-xs font-semibold min-h-[40px]"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden={true} />
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[40px]"
+              >
+                <Printer className="w-3.5 h-3.5" aria-hidden={true} />
+                Cetak PDF
+              </button>
+            </div>
+          </div>
+
+          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <span className="block text-xs font-semibold text-[#4b5563]">Rentang Rekap</span>
+              <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] text-xs">
+                <button
+                  type="button"
+                  onClick={() => setUnitFilterMode("bulan")}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "bulan" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"}`}
+                >
+                  1 Bulan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setUnitFilterMode("tahun")}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "tahun" ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"}`}
+                >
+                  1 Tahun
+                </button>
+              </div>
+            </div>
+            {unitFilterMode === "bulan" ? (
+              <div className="space-y-1">
+                <label htmlFor="unit-month" className="block text-xs font-semibold text-[#4b5563]">Pilih Bulan</label>
+                <input
+                  id="unit-month"
+                  type="month"
+                  value={unitFilterMonth}
+                  onChange={(e) => setUnitFilterMonth(e.target.value)}
+                  className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+                />
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <label htmlFor="unit-year" className="block text-xs font-semibold text-[#4b5563]">Pilih Tahun</label>
+                <select
+                  id="unit-year"
+                  value={unitFilterYear}
+                  onChange={(e) => setUnitFilterYear(e.target.value)}
+                  className="px-3 py-2 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[40px]"
+                >
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                  <option value="2027">2027</option>
+                </select>
+              </div>
+            )}
+          </section>
+
+          <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="hero-civic rounded-xl p-4">
+              <div className="text-xs opacity-90">Total kg Gabungan</div>
+              <div className="text-2xl font-bold tab-nums mt-1">
+                {formatKg(unitRecapRows.reduce((s, r) => s + r.totalBeratGram, 0))}
+              </div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Jumlah Unit</div>
+              <div className="text-2xl font-bold tab-nums text-[#1a3d4a] mt-1">{unitRecapRows.length}</div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Nasabah Aktif</div>
+              <div className="text-2xl font-bold tab-nums text-[#0f766e] mt-1">
+                {unitRecapRows.reduce((s, r) => s + r.nasabahAktif, 0)}
+              </div>
+            </div>
+            <div className="bg-white border border-[#e1e5e3] rounded-xl p-4">
+              <div className="text-xs text-[#4b5563]">Tabungan Gabungan</div>
+              <div className="text-xl font-bold tab-nums text-[#0f766e] mt-1">
+                {formatRupiah(unitRecapRows.reduce((s, r) => s + r.totalTabungan, 0))}
+              </div>
+            </div>
+          </section>
+
+          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <div>
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Buat Unit Baru &amp; Akun Bendahara Unit</h2>
+              <p className="text-xs text-[#4b5563]">
+                Format rekening otomatis: <span className="font-mono">17XX0001</span> (tanpa tanda hubung). Daftar kategori &amp; harga DLH Pusat disalin otomatis sebagai awal unit.
+              </p>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const res = await createUnit({
+                  namaUnit: newUnitName,
+                  alamat: newUnitAlamat,
+                  adminNama: newUnitAdminNama,
+                  adminUsername: newUnitAdminUsername,
+                  adminNoHp: newUnitAdminHp,
+                });
+                setFeedback(res);
+                if (res.ok && res.accountNumber && res.tempPassword) {
+                  setUnitCreatedCred({
+                    namaUnit: newUnitName.trim(),
+                    adminNama: newUnitAdminNama.trim(),
+                    username: res.accountNumber,
+                    password: res.tempPassword,
+                    noHp: newUnitAdminHp.trim() || undefined,
+                  });
+                  setNewUnitName("");
+                  setNewUnitAlamat("");
+                  setNewUnitAdminNama("");
+                  setNewUnitAdminUsername("");
+                  setNewUnitAdminHp("");
+                }
+              }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 items-end"
+            >
+              <div className="space-y-1">
+                <label htmlFor="u-nama" className="block text-xs font-semibold">Nama Unit Bank Sampah</label>
+                <input id="u-nama" type="text" value={newUnitName} onChange={(e) => setNewUnitName(e.target.value)} placeholder="Contoh: BS Masaran" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="u-alamat" className="block text-xs font-semibold">Alamat / Desa (Opsional)</label>
+                <input id="u-alamat" type="text" value={newUnitAlamat} onChange={(e) => setNewUnitAlamat(e.target.value)} placeholder="Kec. Masaran, Sragen" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="u-admin-nama" className="block text-xs font-semibold">Nama Bendahara Unit</label>
+                <input id="u-admin-nama" type="text" value={newUnitAdminNama} onChange={(e) => setNewUnitAdminNama(e.target.value)} placeholder="Nama lengkap admin unit" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="u-admin-user" className="block text-xs font-semibold">Username Admin Unit</label>
+                <input id="u-admin-user" type="text" value={newUnitAdminUsername} onChange={(e) => setNewUnitAdminUsername(e.target.value)} placeholder="Contoh: BendaharaBSMasaran" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px]" required />
+              </div>
+              <div className="space-y-1">
+                <label htmlFor="u-admin-hp" className="block text-xs font-semibold">No. HP / WA (Opsional)</label>
+                <input id="u-admin-hp" type="tel" value={newUnitAdminHp} onChange={(e) => setNewUnitAdminHp(e.target.value)} placeholder="0812xxxxxxxx" className="w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg min-h-[42px] tab-nums" />
+              </div>
+              <button type="submit" className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-xs font-semibold min-h-[42px]">
+                <Plus className="w-4 h-4" aria-hidden={true} />
+                Buat Unit Baru
+              </button>
+            </form>
+
+            {unitCreatedCred && (
+              <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="font-bold">Kredensial Admin Unit {unitCreatedCred.namaUnit}:</p>
+                  <p className="tab-nums">Username: <strong>{unitCreatedCred.username}</strong> | Password Awal: <strong>{unitCreatedCred.password}</strong></p>
+                  <p>Wajib diganti saat login pertama.</p>
+                </div>
+                <a
+                  href={buildWhatsAppUrl(
+                    `Halo ${unitCreatedCred.adminNama}, akun Bendahara untuk unit *${unitCreatedCred.namaUnit}* sudah dibuat.\nUsername: ${unitCreatedCred.username}\nPassword Awal: ${unitCreatedCred.password}\n\nMohon segera login lewat tab Pengurus dan ganti password saat masuk pertama kali.`,
+                    unitCreatedCred.noHp,
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[40px] shrink-0"
+                >
+                  <MessageCircle className="w-4 h-4" aria-hidden={true} />
+                  Kirim ke WA
+                </a>
+              </div>
+            )}
+          </section>
+
+          <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e5e3]">
+              <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar &amp; Perbandingan Unit</h2>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs border-collapse min-w-[680px]">
+                <thead>
+                  <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Kode</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Nama Unit</th>
+                    <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Admin Unit</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Nasabah Aktif</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">Total kg</th>
+                    <th className="py-2.5 px-3 font-semibold text-center whitespace-nowrap">Status</th>
+                    <th className="py-2.5 px-3 font-semibold text-right whitespace-nowrap no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#e1e5e3]">
+                  {unitRecapRows.map((r) => (
+                    <tr key={r.unitId}>
+                      <td className="py-2.5 px-3 font-mono font-bold tab-nums">17{r.unitCode}xxxx</td>
+                      <td className="py-2.5 px-3 font-semibold text-[#0a0a0a]">
+                        {r.nama} {r.isInduk && <span className="ml-1 text-[11px] font-medium text-[#0f766e]">(Induk)</span>}
+                      </td>
+                      <td className="py-2.5 px-3 text-[#4b5563]">
+                        <div>{r.adminNama ?? "-"}</div>
+                        <div className="font-mono">{r.adminUsername ? `@${r.adminUsername}` : ""}</div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right tab-nums">{r.nasabahAktif}</td>
+                      <td className="py-2.5 px-3 text-right font-bold text-[#0f766e] tab-nums">{formatKg(r.totalBeratGram)}</td>
+                      <td className="py-2.5 px-3 text-center">
+                        <AccountStatusBadge status={r.status} />
+                      </td>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap no-print">
+                        {!r.isInduk && (
+                          <div className="inline-flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmState({
+                                  variant: "warning",
+                                  title: `Reset Password Admin ${r.nama}?`,
+                                  message: `Password untuk @${r.adminUsername} akan diganti baru dan sesi aktifnya dikeluarkan.`,
+                                  confirmLabel: "Ya, Reset PW",
+                                  onConfirm: async () => {
+                                    const res = await resetUnitAdminPassword(r.unitId);
+                                    setFeedback(res);
+                                    if (res.ok && res.accountNumber && res.tempPassword) {
+                                      setUnitCreatedCred({
+                                        namaUnit: r.nama,
+                                        adminNama: r.adminNama ?? r.nama,
+                                        username: res.accountNumber,
+                                        password: res.tempPassword,
+                                        noHp: r.adminNoHp,
+                                      });
+                                    }
+                                  },
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[34px]"
+                            >
+                              Reset PW
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmState({
+                                  variant: r.status === "aktif" ? "error" : "info",
+                                  title: `${r.status === "aktif" ? "Nonaktifkan" : "Aktifkan"} Unit ${r.nama}?`,
+                                  message: r.status === "aktif" ? "Admin unit tidak bisa login sampai diaktifkan kembali." : "Admin unit dapat login kembali.",
+                                  confirmLabel: r.status === "aktif" ? "Nonaktifkan" : "Aktifkan",
+                                  onConfirm: async () => setFeedback(await toggleUnitStatus(r.unitId, r.status === "aktif" ? "nonaktif" : "aktif")),
+                                })
+                              }
+                              className="px-2.5 py-1.5 rounded border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[34px]"
+                            >
+                              {r.status === "aktif" ? "Nonaktifkan" : "Aktifkan"}
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       )}
 
