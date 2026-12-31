@@ -134,7 +134,7 @@ export function AppShell({
 
       {/* Mobile Bottom Nav */}
       <nav
-        className="no-print lg:hidden fixed bottom-0 left-0 right-0 w-full z-20 bg-white border-t border-[#e1e5e3] flex items-stretch overflow-x-auto"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 w-full z-20 bg-white border-t border-[#e1e5e3] flex items-stretch"
         aria-label="Navigasi bawah"
       >
         {navItems.map((item) => {
@@ -146,16 +146,14 @@ export function AppShell({
               type="button"
               onClick={() => onTabChange(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-xs min-h-[56px] ${
-                navItems.length <= 4 ? "flex-1 min-w-0" : "shrink-0 min-w-[68px]"
-              } ${
+              className={`relative flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 text-[11px] leading-tight min-h-[56px] ${
                 active ? "text-[#0f766e] font-semibold" : "text-[#4b5563]"
               }`}
             >
               <Icon className="w-4 h-4 shrink-0" aria-hidden={true} />
               <span className="truncate max-w-full">{item.label.split(" ")[0]}</span>
               {typeof item.badge === "number" && item.badge > 0 && (
-                <span className="absolute top-1.5 right-2 min-w-[18px] h-[18px] px-1 rounded-full bg-amber-600 text-white text-[11px] font-bold flex items-center justify-center tab-nums">
+                <span className="absolute top-1 right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-amber-600 text-white text-[10px] font-bold flex items-center justify-center tab-nums">
                   {item.badge}
                 </span>
               )}

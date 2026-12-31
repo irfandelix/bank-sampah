@@ -467,51 +467,84 @@ export default function NasabahPage() {
               {periodDeposits.length === 0 ? (
                 <p className="p-6 text-sm text-[#4b5563] text-center">Tidak ada transaksi setoran pada periode ini.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs border-collapse min-w-[600px]">
-                    <thead>
-                      <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
-                        <th className="py-2.5 px-3 font-semibold">Tanggal</th>
-                        <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan</th>
-                        <th className="py-2.5 px-3 font-semibold text-right">Masuk Tabungan</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#e1e5e3]">
-                      {periodDeposits.map((tx) => (
-                        <tr key={tx.id}>
-                          <td className="py-3 px-3 align-top tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
-                          <td className="py-3 px-3 align-top space-y-1">
-                            {tx.items.map((item, idx) => (
-                              <div key={`${tx.id}-${idx}`}>
-                                <span className="font-medium text-[#0a0a0a]">{item.namaSaatTransaksi}</span>{" "}
-                                <span className="text-[#4b5563] tab-nums">
-                                  ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
-                                </span>
-                              </div>
-                            ))}
-                          </td>
-                          <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
-                          <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap text-[#4b5563]">
-                            {formatRupiah(tx.bagianPengelola)}
-                          </td>
-                          <td className="py-3 px-3 align-top text-right font-bold tab-nums whitespace-nowrap text-[#0f766e]">
-                            +{formatRupiah(tx.bagianNasabah)}
-                          </td>
+                <>
+                  {/* Mobile Card List (tanpa geser horizontal) */}
+                  <ul className="sm:hidden print:hidden divide-y divide-[#e1e5e3] text-xs">
+                    {periodDeposits.map((tx) => (
+                      <li key={tx.id} className="p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1a3d4a] tab-nums">{formatDateID(tx.tanggal)}</span>
+                          <span className="text-sm font-bold text-[#0f766e] tab-nums">+{formatRupiah(tx.bagianNasabah)}</span>
+                        </div>
+                        <div className="space-y-0.5 text-[#0a0a0a]">
+                          {tx.items.map((item, idx) => (
+                            <div key={`${tx.id}-m-${idx}`}>
+                              {item.namaSaatTransaksi}{" "}
+                              <span className="text-[#4b5563] tab-nums">
+                                ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex items-center justify-between text-[#4b5563] tab-nums pt-1 border-t border-dotted border-[#e1e5e3]">
+                          <span>Kotor {formatRupiah(tx.totalKotor)}</span>
+                          <span>Pengelolaan {formatRupiah(tx.bagianPengelola)}</span>
+                        </div>
+                      </li>
+                    ))}
+                    <li className="p-3.5 bg-[#f7f9f8] flex items-center justify-between gap-2 font-bold tab-nums">
+                      <span>Total ({formatKg(periodTotalGram)})</span>
+                      <span className="text-[#0f766e]">+{formatRupiah(periodTotalNasabah)}</span>
+                    </li>
+                  </ul>
+
+                  {/* Desktop & Print Table */}
+                  <div className="hidden sm:block print:block overflow-x-auto">
+                    <table className="w-full text-left text-xs border-collapse">
+                      <thead>
+                        <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
+                          <th className="py-2.5 px-3 font-semibold">Tanggal</th>
+                          <th className="py-2.5 px-3 font-semibold">Rincian Item &amp; Harga Saat Setor</th>
+                          <th className="py-2.5 px-3 font-semibold text-right">Kotor</th>
+                          <th className="py-2.5 px-3 font-semibold text-right">Dana Pengelolaan</th>
+                          <th className="py-2.5 px-3 font-semibold text-right">Masuk Tabungan</th>
                         </tr>
-                      ))}
-                    </tbody>
-                    <tfoot>
-                      <tr className="bg-[#f7f9f8] border-t border-[#e1e5e3] font-bold">
-                        <td className="py-2.5 px-3" colSpan={2}>Total Periode ({formatKg(periodTotalGram)})</td>
-                        <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(periodTotalKotor)}</td>
-                        <td className="py-2.5 px-3 text-right tab-nums text-[#4b5563]">{formatRupiah(periodTotalPengelola)}</td>
-                        <td className="py-2.5 px-3 text-right tab-nums text-[#0f766e]">+{formatRupiah(periodTotalNasabah)}</td>
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-[#e1e5e3]">
+                        {periodDeposits.map((tx) => (
+                          <tr key={tx.id}>
+                            <td className="py-3 px-3 align-top tab-nums whitespace-nowrap">{formatDateID(tx.tanggal)}</td>
+                            <td className="py-3 px-3 align-top space-y-1">
+                              {tx.items.map((item, idx) => (
+                                <div key={`${tx.id}-${idx}`}>
+                                  <span className="font-medium text-[#0a0a0a]">{item.namaSaatTransaksi}</span>{" "}
+                                  <span className="text-[#4b5563] tab-nums">
+                                    ({formatKg(item.beratGram)} × {formatRupiah(item.hargaPerKgSaatTransaksi)}/kg)
+                                  </span>
+                                </div>
+                              ))}
+                            </td>
+                            <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap">{formatRupiah(tx.totalKotor)}</td>
+                            <td className="py-3 px-3 align-top text-right tab-nums whitespace-nowrap text-[#4b5563]">
+                              {formatRupiah(tx.bagianPengelola)}
+                            </td>
+                            <td className="py-3 px-3 align-top text-right font-bold tab-nums whitespace-nowrap text-[#0f766e]">
+                              +{formatRupiah(tx.bagianNasabah)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                      <tfoot>
+                        <tr className="bg-[#f7f9f8] border-t border-[#e1e5e3] font-bold">
+                          <td className="py-2.5 px-3" colSpan={2}>Total Periode ({formatKg(periodTotalGram)})</td>
+                          <td className="py-2.5 px-3 text-right tab-nums">{formatRupiah(periodTotalKotor)}</td>
+                          <td className="py-2.5 px-3 text-right tab-nums text-[#4b5563]">{formatRupiah(periodTotalPengelola)}</td>
+                          <td className="py-2.5 px-3 text-right tab-nums text-[#0f766e]">+{formatRupiah(periodTotalNasabah)}</td>
+                        </tr>
+                      </tfoot>
+                    </table>
+                  </div>
+                </>
               )}
             </section>
           )}
@@ -616,8 +649,41 @@ export default function NasabahPage() {
               <FridayStepChart rows={carryRows} />
             </div>
 
-            <div className="overflow-x-auto border border-[#e1e5e3] rounded-lg">
-              <table className="w-full text-left text-xs border-collapse min-w-[460px]">
+            {/* Mobile Card List (tanpa geser horizontal) */}
+            <ul className="sm:hidden divide-y divide-[#e1e5e3] border border-[#e1e5e3] rounded-lg text-xs">
+              {carryRows.map((row) => (
+                <li key={row.fridayISO} className="p-3 flex items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <div className="font-semibold text-[#0a0a0a] leading-snug">{row.label}</div>
+                    <div>
+                      {row.hargaPerKg === null ? (
+                        <span className="text-[#4b5563]">Belum ditetapkan</span>
+                      ) : row.isCarryForward ? (
+                        <span className="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+                          Mengikuti minggu sebelumnya
+                        </span>
+                      ) : (
+                        <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+                          Penetapan baru
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0 tab-nums">
+                    <div className="font-bold text-[#0f766e]">
+                      {row.hargaPerKg !== null ? `${formatRupiah(Math.round(row.hargaPerKg * 0.8))}/kg` : "-"}
+                    </div>
+                    <div className="text-[#4b5563] mt-0.5">
+                      Acuan {row.hargaPerKg !== null ? formatRupiah(row.hargaPerKg) : "-"}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+
+            {/* Desktop Table */}
+            <div className="hidden sm:block overflow-x-auto border border-[#e1e5e3] rounded-lg">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
                     <th className="py-2.5 px-3 font-semibold">Periode ({selectedCategory?.nama})</th>
