@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 export default function GantiPasswordPage() {
@@ -10,6 +10,8 @@ export default function GantiPasswordPage() {
   const router = useRouter();
   const [newPassword, setNewPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -53,27 +55,47 @@ export default function GantiPasswordPage() {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="pw-new" className="block text-xs font-semibold">Password Baru</label>
-            <input
-              id="pw-new"
-              type="password"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
-              placeholder="Minimal 6 karakter"
-              required
-            />
+            <div className="relative">
+              <input
+                id="pw-new"
+                type={showNew ? "text" : "password"}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                placeholder="Minimal 6 karakter"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowNew((v) => !v)}
+                aria-label={showNew ? "Sembunyikan password baru" : "Tampilkan password baru"}
+                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#4b5563] hover:text-[#0f766e] min-w-[44px]"
+              >
+                {showNew ? <EyeOff className="w-4 h-4" aria-hidden={true} /> : <Eye className="w-4 h-4" aria-hidden={true} />}
+              </button>
+            </div>
           </div>
           <div className="space-y-1.5">
             <label htmlFor="pw-confirm" className="block text-xs font-semibold">Ulangi Password Baru</label>
-            <input
-              id="pw-confirm"
-              type="password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
-              placeholder="Ulangi password baru"
-              required
-            />
+            <div className="relative">
+              <input
+                id="pw-confirm"
+                type={showConfirm ? "text" : "password"}
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#d1d5db] rounded-lg min-h-[44px]"
+                placeholder="Ulangi password baru"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((v) => !v)}
+                aria-label={showConfirm ? "Sembunyikan konfirmasi password" : "Tampilkan konfirmasi password"}
+                className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#4b5563] hover:text-[#0f766e] min-w-[44px]"
+              >
+                {showConfirm ? <EyeOff className="w-4 h-4" aria-hidden={true} /> : <Eye className="w-4 h-4" aria-hidden={true} />}
+              </button>
+            </div>
           </div>
           {error && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">{error}</p>}
           <button

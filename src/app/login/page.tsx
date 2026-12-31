@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, KeyRound, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, KeyRound, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
@@ -12,6 +12,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"nasabah" | "pengurus">("nasabah");
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
@@ -115,16 +116,26 @@ export default function LoginPage() {
               <label htmlFor="password" className="block text-xs font-semibold text-[#0a0a0a]">
                 Password / PIN
               </label>
-              <input
-                id="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Masukkan password"
-                className="w-full px-3.5 py-2.5 text-sm border border-[#d1d5db] rounded-lg bg-white text-[#0a0a0a] min-h-[44px]"
-                required
-              />
+              <div className="relative">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password"
+                  className="w-full pl-3.5 pr-12 py-2.5 text-sm border border-[#d1d5db] rounded-lg bg-white text-[#0a0a0a] min-h-[44px]"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                  className="absolute right-0 top-0 bottom-0 px-3 flex items-center justify-center text-[#4b5563] hover:text-[#0f766e] min-w-[44px]"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" aria-hidden={true} /> : <Eye className="w-4 h-4" aria-hidden={true} />}
+                </button>
+              </div>
             </div>
 
             {(error || sessionMessage) && (
