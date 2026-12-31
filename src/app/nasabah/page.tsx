@@ -596,7 +596,7 @@ export default function NasabahPage() {
 
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="space-y-1">
+              <div className="space-y-1 w-full sm:w-auto min-w-0">
                 <label htmlFor="cat-pick" className="block text-xs font-semibold text-[#4b5563]">
                   Lihat Grafik Tangga (Carry-Forward)
                 </label>
@@ -604,7 +604,7 @@ export default function NasabahPage() {
                   id="cat-pick"
                   value={selectedCategoryId}
                   onChange={(e) => setSelectedCategoryId(e.target.value)}
-                  className="px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
+                  className="w-full max-w-full px-3 py-2 text-sm border border-[#d1d5db] rounded-lg bg-white min-h-[44px]"
                 >
                   {state.categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -664,20 +664,20 @@ export default function NasabahPage() {
               </p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse min-w-[420px]">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-[#f7f9f8] border-b border-[#e1e5e3] text-[#4b5563]">
-                    <th className="py-2.5 px-4 font-semibold">Jenis Sampah</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Harga Acuan</th>
-                    <th className="py-2.5 px-4 font-semibold text-right">Terima Bersih</th>
+                    <th className="py-2.5 px-3 sm:px-4 font-semibold">Jenis Sampah</th>
+                    <th className="py-2.5 px-2 sm:px-4 font-semibold text-right whitespace-nowrap">Harga Acuan</th>
+                    <th className="py-2.5 px-3 sm:px-4 font-semibold text-right whitespace-nowrap">Terima Bersih</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e5e3]">
                   {state.categories.map((cat) => (
                     <tr key={cat.id} className="bg-white">
-                      <td className="py-2.5 px-4 font-medium text-[#0a0a0a]">{cat.nama}</td>
-                      <td className="py-2.5 px-4 text-right tab-nums text-[#4b5563]">{formatRupiah(cat.hargaPerKg)}/kg</td>
-                      <td className="py-2.5 px-4 text-right font-bold text-[#0f766e] tab-nums">
+                      <td className="py-2.5 px-3 sm:px-4 font-medium text-[#0a0a0a]">{cat.nama}</td>
+                      <td className="py-2.5 px-2 sm:px-4 text-right tab-nums text-[#4b5563] whitespace-nowrap">{formatRupiah(cat.hargaPerKg)}/kg</td>
+                      <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-[#0f766e] tab-nums whitespace-nowrap">
                         {formatRupiah(Math.round(cat.hargaPerKg * 0.8))}/kg
                       </td>
                     </tr>

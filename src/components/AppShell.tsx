@@ -34,7 +34,7 @@ export function AppShell({
   children,
 }: AppShellProps) {
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-[#f3f5f4]">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col lg:flex-row bg-[#f3f5f4]">
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-[#e1e5e3]">
         <div className="px-5 py-5 border-b border-[#e1e5e3] flex items-center gap-3">
@@ -134,7 +134,7 @@ export function AppShell({
 
       {/* Mobile Bottom Nav */}
       <nav
-        className="no-print lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white border-t border-[#e1e5e3] flex items-stretch overflow-x-auto"
+        className="no-print lg:hidden fixed bottom-0 left-0 right-0 w-full z-20 bg-white border-t border-[#e1e5e3] flex items-stretch overflow-x-auto"
         aria-label="Navigasi bawah"
       >
         {navItems.map((item) => {
@@ -146,7 +146,9 @@ export function AppShell({
               type="button"
               onClick={() => onTabChange(item.id)}
               aria-current={active ? "page" : undefined}
-              className={`relative flex-1 min-w-[68px] flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-xs min-h-[56px] ${
+              className={`relative flex flex-col items-center justify-center gap-1 py-2.5 px-1 text-xs min-h-[56px] ${
+                navItems.length <= 4 ? "flex-1 min-w-0" : "shrink-0 min-w-[68px]"
+              } ${
                 active ? "text-[#0f766e] font-semibold" : "text-[#4b5563]"
               }`}
             >
