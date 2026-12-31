@@ -281,7 +281,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ identifier, password, mode }),
       });
-      const data = (await res.json()) as ActionResult;
+      const text = await res.text();
+      let data: ActionResult;
+      try {
+        data = JSON.parse(text) as ActionResult;
+      } catch {
+        return { ok: false, message: `Server error (${res.status}). Periksa env Firebase di Vercel.` };
+      }
       if (!res.ok || !data.ok) return { ok: false, message: data.message || "Login gagal" };
       setSessionMessage(null);
       await refreshStateFromServer();

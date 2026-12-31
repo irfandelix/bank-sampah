@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
   const mode = body.mode === "pengurus" ? "pengurus" : "nasabah";
   if (!identifier || !password) return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
 
-  const apiKey = process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
+  const apiKey = (process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
   if (!apiKey) {
     return jsonNoStore({ ok: false, message: "FIREBASE_WEB_API_KEY belum tersedia." }, 503);
   }
@@ -83,7 +85,8 @@ export async function POST(req: NextRequest) {
       maxAge: maxAgeSec,
     });
     return res;
-  } catch {
+  } catch (err) {
+    console.error("LOGIN_ERR:", err instanceof Error ? err.message : String(err));
     return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
   }
 }

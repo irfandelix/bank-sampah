@@ -26,7 +26,8 @@ export async function getSessionUser(): Promise<UserAccount | null> {
     const data = snap.data() as UserAccount;
     if (data.statusAkun !== "aktif") return null;
     return { ...data, uid: snap.id, passwordDemo: "" };
-  } catch {
+  } catch (err) {
+    console.error("SESSION_ERR:", err instanceof Error ? err.message : String(err));
     return null;
   }
 }
