@@ -2,9 +2,6 @@
   "name": "bank-sampah",
   "version": "0.1.0",
   "private": true,
-  "engines": {
-    "node": "22.x"
-  },
   "overrides": {
     "jose": "5.9.6"
   },
