@@ -1,0 +1,167 @@
+"use client";
+
+import React, { useEffect } from "react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
+
+export type ModalVariant = "info" | "success" | "warning" | "error";
+
+const VARIANT_META: Record<
+  ModalVariant,
+  { icon: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>; bg: string; text: string; btn: string }
+> = {
+  info: {
+    icon: Info,
+    bg: "bg-teal-50 border-teal-200",
+    text: "text-teal-800",
+    btn: "bg-[#0f766e] hover:bg-[#0d645d] text-white",
+  },
+  success: {
+    icon: CheckCircle2,
+    bg: "bg-emerald-50 border-emerald-200",
+    text: "text-emerald-800",
+    btn: "bg-[#0f766e] hover:bg-[#0d645d] text-white",
+  },
+  warning: {
+    icon: AlertTriangle,
+    bg: "bg-amber-50 border-amber-200",
+    text: "text-amber-800",
+    btn: "bg-amber-700 hover:bg-amber-800 text-white",
+  },
+  error: {
+    icon: XCircle,
+    bg: "bg-rose-50 border-rose-200",
+    text: "text-rose-800",
+    btn: "bg-rose-700 hover:bg-rose-800 text-white",
+  },
+};
+
+function ModalBackdrop({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="no-print fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md bg-white rounded-xl border border-[#e1e5e3] p-5 space-y-4 shadow-lg"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function NoticeModal({
+  open,
+  variant = "info",
+  title,
+  message,
+  onClose,
+  extraAction,
+}: {
+  open: boolean;
+  variant?: ModalVariant;
+  title?: string;
+  message: string;
+  onClose: () => void;
+  extraAction?: React.ReactNode;
+}) {
+  if (!open) return null;
+  const meta = VARIANT_META[variant];
+  const Icon = meta.icon;
+  const defaultTitle =
+    variant === "success" ? "Berhasil" : variant === "warning" ? "Peringatan" : variant === "error" ? "Gagal" : "Informasi";
+
+  return (
+    <ModalBackdrop onClose={onClose}>
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${meta.bg} ${meta.text}`}>
+          <Icon className="w-5 h-5" aria-hidden={true} />
+        </div>
+        <div className="space-y-1 min-w-0">
+          <h2 className="text-base font-bold text-[#1a3d4a]">{title ?? defaultTitle}</h2>
+          <p className="text-sm text-[#3a3a3c] leading-relaxed whitespace-pre-line">{message}</p>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[#e1e5e3]">
+        {extraAction}
+        <button
+          type="button"
+          onClick={onClose}
+          className={`px-4 py-2 rounded-lg text-xs font-semibold min-h-[40px] ${meta.btn}`}
+        >
+          Tutup
+        </button>
+      </div>
+    </ModalBackdrop>
+  );
+}
+
+export function ConfirmModal({
+  open,
+  variant = "warning",
+  title,
+  message,
+  confirmLabel = "Ya, Lanjutkan",
+  cancelLabel = "Batal",
+  loading = false,
+  onConfirm,
+  onCancel,
+}: {
+  open: boolean;
+  variant?: ModalVariant;
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  loading?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  if (!open) return null;
+  const meta = VARIANT_META[variant];
+  const Icon = meta.icon;
+
+  return (
+    <ModalBackdrop onClose={() => { if (!loading) onCancel(); }}>
+      <div className="flex items-start gap-3">
+        <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${meta.bg} ${meta.text}`}>
+          <Icon className="w-5 h-5" aria-hidden={true} />
+        </div>
+        <div className="space-y-1 min-w-0">
+          <h2 className="text-base font-bold text-[#1a3d4a]">{title}</h2>
+          <p className="text-sm text-[#3a3a3c] leading-relaxed whitespace-pre-line">{message}</p>
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#e1e5e3]">
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onCancel}
+          className="px-4 py-2 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f3f5f4] text-[#0a0a0a] text-xs font-semibold min-h-[40px] disabled:opacity-50"
+        >
+          {cancelLabel}
+        </button>
+        <button
+          type="button"
+          disabled={loading}
+          onClick={onConfirm}
+          className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold min-h-[40px] disabled:opacity-70 ${meta.btn}`}
+        >
+          {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden={true} />}
+          {loading ? "Memproses..." : confirmLabel}
+        </button>
+      </div>
+    </ModalBackdrop>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, KeyRound } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Loader2 } from "lucide-react";
 import { useStore } from "@/lib/store";
 
 export default function GantiPasswordPage() {
@@ -12,6 +12,7 @@ export default function GantiPasswordPage() {
   const [confirm, setConfirm] = useState("");
   const [showNew, setShowNew] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -31,12 +32,17 @@ export default function GantiPasswordPage() {
       setError("Konfirmasi password tidak sama");
       return;
     }
-    const res = await changePassword(newPassword);
-    if (!res.ok) {
-      setError(res.message);
-      return;
+    setIsSubmitting(true);
+    try {
+      const res = await changePassword(newPassword);
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      router.replace(`/${currentUser!.role}`);
+    } finally {
+      setIsSubmitting(false);
     }
-    router.replace(`/${currentUser!.role}`);
   }
 
   return (
@@ -100,9 +106,11 @@ export default function GantiPasswordPage() {
           {error && <p role="alert" className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">{error}</p>}
           <button
             type="submit"
-            className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[46px]"
+            disabled={isSubmitting}
+            className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] disabled:opacity-75 text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2"
           >
-            Simpan &amp; Lanjutkan
+            {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden={true} />}
+            {isSubmitting ? "Menyimpan password..." : "Simpan & Lanjutkan"}
           </button>
           <button
             type="button"

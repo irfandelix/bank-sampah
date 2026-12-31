@@ -2,8 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, History, Lock, MessageCircle, Plus, Scale, Trash2 } from "lucide-react";
+import { History, Lock, MessageCircle, Plus, Scale, Trash2 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
+import { ConfirmModal, NoticeModal } from "@/components/AppModal";
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildWhatsAppUrl,
@@ -40,6 +41,8 @@ export default function PetugasPage() {
   ]);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
   const [lastSavedTx, setLastSavedTx] = useState<DepositTransaction | null>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -96,20 +99,30 @@ export default function PetugasPage() {
     setRows((prev) => (prev.length === 1 ? prev : prev.filter((r) => r.rowId !== rowId)));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setFeedback(null);
-    const items = rows.map((r) => ({
-      sampahId: r.sampahId,
-      beratGram: kgToGram(Number.parseFloat(r.beratKg.replace(",", ".")) || 0),
-    }));
-    const res = await createDeposit(nasabahId, items);
-    setFeedback(res);
-    if (res.ok) {
-      setLastSavedTx(res.tx ?? null);
-      setRows([{ rowId: `r-${Date.now()}`, sampahId: "kardus", beratKg: "" }]);
-      setNasabahId("");
-      setSearch("");
+    if (!nasabahId || preview.totalKotor <= 0) return;
+    setConfirmOpen(true);
+  }
+
+  async function confirmSaveDeposit() {
+    setIsSaving(true);
+    try {
+      const items = rows.map((r) => ({
+        sampahId: r.sampahId,
+        beratGram: kgToGram(Number.parseFloat(r.beratKg.replace(",", ".")) || 0),
+      }));
+      const res = await createDeposit(nasabahId, items);
+      setConfirmOpen(false);
+      setFeedback(res);
+      if (res.ok) {
+        setLastSavedTx(res.tx ?? null);
+        setRows([{ rowId: `r-${Date.now()}`, sampahId: "kardus", beratKg: "" }]);
+        setNasabahId("");
+        setSearch("");
+      }
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -122,57 +135,60 @@ export default function PetugasPage() {
       onTabChange={setTab}
       onLogout={async () => { await logout(); router.replace("/login"); }}
     >
-      {feedback && (
-        <div
-          role="status"
-          className={`p-3 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-            feedback.ok
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : "bg-rose-50 border-rose-200 text-rose-800"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
-            {feedback.message}
-          </span>
-          <div className="flex items-center gap-2 shrink-0">
-            {feedback.ok && lastSavedTx && (() => {
-              const n = state.users.find((u) => u.uid === lastSavedTx.nasabahId);
-              const itemsText = lastSavedTx.items
-                .map((i) => `- ${i.namaSaatTransaksi}: ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)}/kg)`)
-                .join("\n");
-              const msg = [
-                `*${APP_CONFIG.unitName}*`,
-                `Bukti Setoran Sampah`,
-                `Tanggal: ${formatDateID(lastSavedTx.tanggal)}`,
-                `Nasabah: ${n?.nama ?? "-"} (${n?.noRekening ?? "-"})`,
-                ``,
-                itemsText,
-                ``,
-                `Nilai Kotor: ${formatRupiah(lastSavedTx.totalKotor)}`,
-                `Dana Pengelolaan: ${formatRupiah(lastSavedTx.bagianPengelola)}`,
-                `*Masuk Tabungan: +${formatRupiah(lastSavedTx.bagianNasabah)}*`,
-                ``,
-                `Harga terkunci sesuai tanggal penimbangan.`,
-              ].join("\n");
-              return (
-                <a
-                  href={buildWhatsAppUrl(msg, n?.noHp)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[34px]"
-                >
-                  <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
-                  Kirim Struk WA
-                </a>
-              );
-            })()}
-            <button type="button" onClick={() => { setFeedback(null); setLastSavedTx(null); }} className="font-semibold underline">
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+      <ConfirmModal
+        open={confirmOpen}
+        variant="warning"
+        title="Konfirmasi & Kunci Setoran"
+        message={`Setoran yang sudah disimpan bersifat terkunci (tidak dapat diedit/dihapus).\n\nNilai Kotor: ${formatRupiah(preview.totalKotor)}\nDana Pengelolaan: ${formatRupiah(preview.bagianPengelola)}\nMasuk Tabungan Nasabah: ${formatRupiah(preview.bagianNasabah)}`}
+        confirmLabel="Simpan & Kunci"
+        loading={isSaving}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void confirmSaveDeposit()}
+      />
+
+      <NoticeModal
+        open={Boolean(feedback)}
+        variant={feedback?.ok ? "success" : "error"}
+        title={feedback?.ok ? "Setoran Tersimpan" : "Setoran Gagal"}
+        message={feedback?.message ?? ""}
+        onClose={() => {
+          setFeedback(null);
+          setLastSavedTx(null);
+        }}
+        extraAction={
+          feedback?.ok && lastSavedTx ? (() => {
+            const n = state.users.find((u) => u.uid === lastSavedTx.nasabahId);
+            const itemsText = lastSavedTx.items
+              .map((i) => `- ${i.namaSaatTransaksi}: ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)}/kg)`)
+              .join("\n");
+            const msg = [
+              `*${APP_CONFIG.unitName}*`,
+              `Bukti Setoran Sampah`,
+              `Tanggal: ${formatDateID(lastSavedTx.tanggal)}`,
+              `Nasabah: ${n?.nama ?? "-"} (${n?.noRekening ?? "-"})`,
+              ``,
+              itemsText,
+              ``,
+              `Nilai Kotor: ${formatRupiah(lastSavedTx.totalKotor)}`,
+              `Dana Pengelolaan: ${formatRupiah(lastSavedTx.bagianPengelola)}`,
+              `*Masuk Tabungan: +${formatRupiah(lastSavedTx.bagianNasabah)}*`,
+              ``,
+              `Harga terkunci sesuai tanggal penimbangan.`,
+            ].join("\n");
+            return (
+              <a
+                href={buildWhatsAppUrl(msg, n?.noHp)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold min-h-[40px]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
+                Kirim Struk WA
+              </a>
+            );
+          })() : undefined
+        }
+      />
 
       {tab === "input" && (
         <form onSubmit={handleSubmit} className="space-y-4">

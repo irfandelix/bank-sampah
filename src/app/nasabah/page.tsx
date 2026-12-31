@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Banknote,
   CalendarDays,
-  CheckCircle2,
   Home,
   Lock,
   Printer,
@@ -14,6 +13,7 @@ import {
   User,
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
+import { NoticeModal } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
 import { NasabahGrowthChart } from "@/components/NasabahGrowthChart";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
@@ -165,24 +165,13 @@ export default function NasabahPage() {
         </div>
       </div>
 
-      {feedback && (
-        <div
-          role="status"
-          className={`no-print p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-            feedback.ok
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : "bg-rose-50 border-rose-200 text-rose-800"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
-            {feedback.message}
-          </span>
-          <button type="button" onClick={() => setFeedback(null)} className="font-semibold underline">
-            Tutup
-          </button>
-        </div>
-      )}
+      <NoticeModal
+        open={Boolean(feedback)}
+        variant={feedback?.ok ? "success" : "error"}
+        title={feedback?.ok ? "Berhasil" : "Gagal"}
+        message={feedback?.message ?? ""}
+        onClose={() => setFeedback(null)}
+      />
 
       {/* BERANDA */}
       {tab === "beranda" && (

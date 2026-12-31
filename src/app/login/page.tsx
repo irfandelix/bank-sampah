@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, KeyRound, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
@@ -13,29 +13,36 @@ export default function LoginPage() {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSubmitting) return;
     setError("");
     clearSessionMessage();
-    const res = await login(identifier, password, mode);
-    if (!res.ok) {
-      setError(res.message);
-      return;
-    }
-    const logged = res.user ?? state.users.find((u) =>
-      mode === "nasabah"
-        ? u.role === "nasabah" && u.noRekening?.toLowerCase() === identifier.trim().toLowerCase()
-        : (u.role === "bendahara" || u.role === "petugas") &&
-          u.username?.toLowerCase() === identifier.trim().toLowerCase(),
-    );
-    if (logged?.mustChangePassword) {
-      router.replace("/ganti-password");
-    } else if (logged) {
-      router.replace(`/${logged.role}`);
-    } else {
-      router.replace("/");
+    setIsSubmitting(true);
+    try {
+      const res = await login(identifier, password, mode);
+      if (!res.ok) {
+        setError(res.message);
+        return;
+      }
+      const logged = res.user ?? state.users.find((u) =>
+        mode === "nasabah"
+          ? u.role === "nasabah" && u.noRekening?.toLowerCase() === identifier.trim().toLowerCase()
+          : (u.role === "bendahara" || u.role === "petugas") &&
+            u.username?.toLowerCase() === identifier.trim().toLowerCase(),
+      );
+      if (logged?.mustChangePassword) {
+        router.replace("/ganti-password");
+      } else if (logged) {
+        router.replace(`/${logged.role}`);
+      } else {
+        router.replace("/");
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -154,10 +161,20 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2 transition-colors"
+              disabled={isSubmitting}
+              className="w-full py-2.5 px-4 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] disabled:opacity-75 text-white text-sm font-semibold min-h-[46px] flex items-center justify-center gap-2 transition-colors"
             >
-              <Lock className="w-4 h-4" aria-hidden={true} />
-              Masuk ke Sistem
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden={true} />
+                  Memproses login...
+                </>
+              ) : (
+                <>
+                  <Lock className="w-4 h-4" aria-hidden={true} />
+                  Masuk ke Sistem
+                </>
+              )}
             </button>
           </form>
 

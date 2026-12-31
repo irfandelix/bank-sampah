@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import {
   Banknote,
   CalendarDays,
-  CheckCircle2,
   ClipboardList,
   Download,
   KeyRound,
@@ -19,6 +18,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
+import { ConfirmModal, NoticeModal, type ModalVariant } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { APP_CONFIG } from "@/lib/config";
@@ -92,6 +92,25 @@ export default function BendaharaPage() {
   const router = useRouter();
   const [tab, setTab] = useState("ringkasan");
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [confirmState, setConfirmState] = useState<{
+    variant: ModalVariant;
+    title: string;
+    message: string;
+    confirmLabel: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [confirmLoading, setConfirmLoading] = useState(false);
+
+  async function runConfirmed() {
+    if (!confirmState) return;
+    setConfirmLoading(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmLoading(false);
+    }
+  }
 
   // Price update state
   const [priceCatId, setPriceCatId] = useState("kardus");
@@ -364,24 +383,24 @@ export default function BendaharaPage() {
       onLogout={async () => { await logout(); router.replace("/login"); }}
       onResetDemo={isLiveFirebase ? undefined : () => { resetDemoData(); router.replace("/login"); }}
     >
-      {feedback && (
-        <div
-          role="status"
-          className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
-            feedback.ok
-              ? "bg-emerald-50 border-emerald-200 text-emerald-900"
-              : "bg-rose-50 border-rose-200 text-rose-800"
-          }`}
-        >
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
-            {feedback.message}
-          </span>
-          <button type="button" onClick={() => setFeedback(null)} className="font-semibold underline">
-            Tutup
-          </button>
-        </div>
-      )}
+      <NoticeModal
+        open={Boolean(feedback)}
+        variant={feedback?.ok ? "success" : "error"}
+        title={feedback?.ok ? "Berhasil" : "Gagal"}
+        message={feedback?.message ?? ""}
+        onClose={() => setFeedback(null)}
+      />
+
+      <ConfirmModal
+        open={Boolean(confirmState)}
+        variant={confirmState?.variant ?? "warning"}
+        title={confirmState?.title ?? "Konfirmasi"}
+        message={confirmState?.message ?? ""}
+        confirmLabel={confirmState?.confirmLabel ?? "Ya, Lanjutkan"}
+        loading={confirmLoading}
+        onCancel={() => setConfirmState(null)}
+        onConfirm={() => void runConfirmed()}
+      />
 
       {/* RINGKASAN */}
       {tab === "ringkasan" && (
@@ -511,14 +530,30 @@ export default function BendaharaPage() {
                         <span className="text-sm font-bold tab-nums text-[#1a3d4a] mr-1">{formatRupiah(n?.saldo ?? w.nominal)}</span>
                         <button
                           type="button"
-                          onClick={async () => setFeedback(await approveWithdrawal(w.id))}
+                          onClick={() =>
+                            setConfirmState({
+                              variant: "warning",
+                              title: "Setujui Tarik Tunai Penuh?",
+                              message: `Saldo ${n?.nama ?? "nasabah"} sebesar ${formatRupiah(n?.saldo ?? w.nominal)} akan dicairkan penuh dan otomatis menjadi Rp 0.`,
+                              confirmLabel: "Setujui (Saldo -> Rp 0)",
+                              onConfirm: async () => setFeedback(await approveWithdrawal(w.id)),
+                            })
+                          }
                           className="px-3 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold min-h-[40px]"
                         >
                           Setujui (Saldo → 0)
                         </button>
                         <button
                           type="button"
-                          onClick={async () => setFeedback(await rejectWithdrawal(w.id, "Dibatalkan bendahara"))}
+                          onClick={() =>
+                            setConfirmState({
+                              variant: "error",
+                              title: "Tolak Pengajuan Tarik Tunai?",
+                              message: `Pengajuan tarik tunai dari ${n?.nama ?? "nasabah"} akan ditolak dan saldo tidak berubah.`,
+                              confirmLabel: "Ya, Tolak",
+                              onConfirm: async () => setFeedback(await rejectWithdrawal(w.id, "Dibatalkan bendahara")),
+                            })
+                          }
                           className="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold min-h-[40px]"
                         >
                           Tolak
@@ -546,11 +581,24 @@ export default function BendaharaPage() {
           <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
             <h2 className="text-sm font-bold text-[#1a3d4a]">Proses Langsung (Lapor WA / Tatap Muka)</h2>
             <form
-              onSubmit={async (e) => {
+              onSubmit={(e) => {
                 e.preventDefault();
-                const res = await directWithdrawal(wdNasabahId, wdNote);
-                setFeedback(res);
-                if (res.ok) { setWdNasabahId(""); setWdNote(""); }
+                const target = nasabahList.find((x) => x.uid === wdNasabahId);
+                if (!target) return;
+                setConfirmState({
+                  variant: "warning",
+                  title: "Cairkan Tunai Langsung?",
+                  message: `Seluruh saldo ${target.nama} (${formatRupiah(target.saldo)}) akan dicairkan penuh dan berubah menjadi Rp 0.`,
+                  confirmLabel: "Ya, Cairkan",
+                  onConfirm: async () => {
+                    const res = await directWithdrawal(wdNasabahId, wdNote);
+                    setFeedback(res);
+                    if (res.ok) {
+                      setWdNasabahId("");
+                      setWdNote("");
+                    }
+                  },
+                });
               }}
               className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end"
             >
@@ -903,7 +951,15 @@ export default function BendaharaPage() {
                                 type="button"
                                 disabled={usageCount > 0}
                                 title={usageCount > 0 ? "Tidak bisa dihapus karena sudah dipakai di transaksi" : "Hapus kategori"}
-                                onClick={async () => setFeedback(await deleteCategory(cat.id))}
+                                onClick={() =>
+                                  setConfirmState({
+                                    variant: "error",
+                                    title: `Hapus Kategori "${cat.nama}"?`,
+                                    message: "Kategori ini belum pernah dipakai di transaksi dan akan dihapus permanen dari daftar aktif.",
+                                    confirmLabel: "Ya, Hapus",
+                                    onConfirm: async () => setFeedback(await deleteCategory(cat.id)),
+                                  })
+                                }
                                 className="px-2.5 py-1 rounded border border-rose-200 text-rose-700 hover:bg-rose-50 disabled:opacity-40 disabled:hover:bg-transparent font-semibold min-h-[30px]"
                               >
                                 Hapus
@@ -1162,18 +1218,26 @@ export default function BendaharaPage() {
                         <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={async () => {
-                              const res = await resetUserPassword(u.uid);
-                              setFeedback(res);
-                              if (res.ok && res.accountNumber && res.tempPassword) {
-                                setCreatedCredential({
-                                  id: res.accountNumber,
-                                  password: res.tempPassword,
-                                  nama: u.nama,
-                                  noHp: u.noHp,
-                                });
-                              }
-                            }}
+                            onClick={() =>
+                              setConfirmState({
+                                variant: "warning",
+                                title: `Reset Password ${u.nama}?`,
+                                message: "Password lama akan langsung diganti password sementara baru dan semua sesi aktif akun ini akan dikeluarkan.",
+                                confirmLabel: "Ya, Reset Password",
+                                onConfirm: async () => {
+                                  const res = await resetUserPassword(u.uid);
+                                  setFeedback(res);
+                                  if (res.ok && res.accountNumber && res.tempPassword) {
+                                    setCreatedCredential({
+                                      id: res.accountNumber,
+                                      password: res.tempPassword,
+                                      nama: u.nama,
+                                      noHp: u.noHp,
+                                    });
+                                  }
+                                },
+                              })
+                            }
                             className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[36px]"
                           >
                             <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
