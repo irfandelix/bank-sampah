@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, History, Lock, Plus, Scale, Trash2 } from "lucide-react";
+import { CheckCircle2, History, Lock, MessageCircle, Plus, Scale, Trash2 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
+import { APP_CONFIG } from "@/lib/config";
 import {
+  buildWhatsAppUrl,
   calculateDepositTotals,
+  formatDateID,
   formatDateTimeID,
   formatKg,
   formatRupiah,
@@ -13,6 +16,7 @@ import {
   kgToGram,
 } from "@/lib/pricing";
 import { useStore } from "@/lib/store";
+import type { DepositTransaction } from "@/lib/types";
 
 const NAV_ITEMS: NavItem[] = [
   { id: "input", label: "Input Setoran", icon: Scale },
@@ -35,6 +39,7 @@ export default function PetugasPage() {
     { rowId: "r-1", sampahId: "kardus", beratKg: "" },
   ]);
   const [feedback, setFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [lastSavedTx, setLastSavedTx] = useState<DepositTransaction | null>(null);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -101,6 +106,7 @@ export default function PetugasPage() {
     const res = createDeposit(nasabahId, items);
     setFeedback(res);
     if (res.ok) {
+      setLastSavedTx(res.tx ?? null);
       setRows([{ rowId: `r-${Date.now()}`, sampahId: "kardus", beratKg: "" }]);
       setNasabahId("");
       setSearch("");
@@ -119,7 +125,7 @@ export default function PetugasPage() {
       {feedback && (
         <div
           role="status"
-          className={`p-3 rounded-lg border text-xs flex items-center justify-between gap-2 ${
+          className={`p-3 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
             feedback.ok
               ? "bg-emerald-50 border-emerald-200 text-emerald-900"
               : "bg-rose-50 border-rose-200 text-rose-800"
@@ -129,9 +135,42 @@ export default function PetugasPage() {
             <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden={true} />
             {feedback.message}
           </span>
-          <button type="button" onClick={() => setFeedback(null)} className="font-semibold underline">
-            Tutup
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {feedback.ok && lastSavedTx && (() => {
+              const n = state.users.find((u) => u.uid === lastSavedTx.nasabahId);
+              const itemsText = lastSavedTx.items
+                .map((i) => `- ${i.namaSaatTransaksi}: ${formatKg(i.beratGram)} (@${formatRupiah(i.hargaPerKgSaatTransaksi)}/kg)`)
+                .join("\n");
+              const msg = [
+                `*${APP_CONFIG.unitName}*`,
+                `Bukti Setoran Sampah`,
+                `Tanggal: ${formatDateID(lastSavedTx.tanggal)}`,
+                `Nasabah: ${n?.nama ?? "-"} (${n?.noRekening ?? "-"})`,
+                ``,
+                itemsText,
+                ``,
+                `Nilai Kotor: ${formatRupiah(lastSavedTx.totalKotor)}`,
+                `Dana Pengelolaan: ${formatRupiah(lastSavedTx.bagianPengelola)}`,
+                `*Masuk Tabungan: +${formatRupiah(lastSavedTx.bagianNasabah)}*`,
+                ``,
+                `Harga terkunci sesuai tanggal penimbangan.`,
+              ].join("\n");
+              return (
+                <a
+                  href={buildWhatsAppUrl(msg, n?.noHp)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[34px]"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
+                  Kirim Struk WA
+                </a>
+              );
+            })()}
+            <button type="button" onClick={() => { setFeedback(null); setLastSavedTx(null); }} className="font-semibold underline">
+              Tutup
+            </button>
+          </div>
         </div>
       )}
 

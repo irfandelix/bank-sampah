@@ -7,11 +7,14 @@ import {
   CalendarDays,
   CheckCircle2,
   ClipboardList,
+  Download,
+  KeyRound,
   LayoutDashboard,
   Lock,
   MessageCircle,
   Plus,
   Printer,
+  Upload,
   Users,
   Wallet,
 } from "lucide-react";
@@ -22,6 +25,7 @@ import { APP_CONFIG } from "@/lib/config";
 import {
   buildMonthlyCarryForward,
   buildWhatsAppUrl,
+  downloadCsv,
   formatDateID,
   formatDateTimeID,
   formatKg,
@@ -45,6 +49,8 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   sesi_habis: { label: "Sesi Berakhir", className: "bg-amber-50 text-amber-800 border-amber-200" },
   ganti_password: { label: "Ganti Password", className: "bg-slate-100 text-slate-700 border-slate-200" },
   create_user: { label: "Akun Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  import_nasabah: { label: "Import Nasabah CSV", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+  reset_password: { label: "Reset Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_harga: { label: "Update Harga", className: "bg-teal-50 text-teal-800 border-teal-200" },
   tambah_kategori: { label: "Tambah Kategori", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
@@ -69,6 +75,8 @@ export default function BendaharaPage() {
     resetDemoData,
     createAccount,
     updateAccountStatus,
+    resetUserPassword,
+    importNasabahBatch,
     updateCategoryPrice,
     addCategory,
     renameCategory,
@@ -133,6 +141,9 @@ export default function BendaharaPage() {
   const [recapMode, setRecapMode] = useState<ReportPeriodMode>("bulan");
   const [recapMonth, setRecapMonth] = useState("2026-02");
   const [recapFriday, setRecapFriday] = useState("2026-02-20");
+  const [yearlyYear, setYearlyYear] = useState("2026");
+  const [yearlyMetric, setYearlyMetric] = useState<"berat" | "tabungan" | "penjualan">("berat");
+  const [importedCreds, setImportedCreds] = useState<{ nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[]>([]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -276,6 +287,42 @@ export default function BendaharaPage() {
       .join("\n");
     return buildWhatsAppUrl(msg);
   }, [recapByCategory, recapDeposits.length, recapPeriodLabel, recapTotalGram, recapTotalKotor, recapTotalNasabah, recapTotalPengelola, recapVerifyCode]);
+
+  const yearlyData = useMemo(() => {
+    const shortMonths = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const targetYear = Number.parseInt(yearlyYear, 10) || 2026;
+    const buckets = shortMonths.map((label, idx) => ({
+      monthIdx: idx,
+      label,
+      beratGram: 0,
+      tabungan: 0,
+      penjualan: 0,
+    }));
+    for (const tx of state.deposits) {
+      const d = new Date(tx.tanggal);
+      if (d.getFullYear() === targetYear) {
+        buckets[d.getMonth()].beratGram += tx.items.reduce((s, i) => s + i.beratGram, 0);
+        buckets[d.getMonth()].tabungan += tx.bagianNasabah;
+      }
+    }
+    for (const sale of state.collectorSales) {
+      const d = new Date(sale.tanggal);
+      if (d.getFullYear() === targetYear) {
+        buckets[d.getMonth()].penjualan += sale.totalNilaiJual;
+      }
+    }
+    return buckets;
+  }, [state.deposits, state.collectorSales, yearlyYear]);
+
+  const yearlyTotalBerat = yearlyData.reduce((s, b) => s + b.beratGram, 0);
+  const yearlyTotalTabungan = yearlyData.reduce((s, b) => s + b.tabungan, 0);
+  const yearlyTotalPenjualan = yearlyData.reduce((s, b) => s + b.penjualan, 0);
+  const yearlyMax = Math.max(
+    ...yearlyData.map((b) =>
+      yearlyMetric === "berat" ? b.beratGram : yearlyMetric === "tabungan" ? b.tabungan : b.penjualan,
+    ),
+    1,
+  );
 
   const filteredAuditLogs = useMemo(() => {
     const q = auditQuery.trim().toLowerCase();
@@ -1001,6 +1048,74 @@ export default function BendaharaPage() {
             )}
           </section>
 
+          <section className="bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Import Massal Nasabah (CSV)</h2>
+                <p className="text-xs text-[#4b5563]">Cocok untuk migrasi 208 pegawai DLH. Format kolom: <span className="font-mono">nama,tipe,no_hp</span>.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  downloadCsv("template-nasabah-dlh.csv", [
+                    ["nama", "tipe", "no_hp"],
+                    ["Contoh Nama Pegawai", "perorangan", "081234567890"],
+                    ["Unit Contoh", "unit", ""],
+                  ])
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e1e5e3] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold min-h-[38px]"
+              >
+                <Download className="w-3.5 h-3.5" aria-hidden={true} />
+                Unduh Template CSV
+              </button>
+            </div>
+            <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-dashed border-[#0f766e] bg-[#f7f9f8] hover:bg-[#e6f4f1] text-xs font-semibold text-[#0f766e] cursor-pointer min-h-[48px]">
+              <Upload className="w-4 h-4" aria-hidden={true} />
+              <span>Pilih File CSV untuk Diimpor</span>
+              <input
+                type="file"
+                accept=".csv,text/csv"
+                className="sr-only"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  const text = await file.text();
+                  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+                  const parsed: { nama: string; tipeNasabah?: NasabahType; noHp?: string }[] = [];
+                  for (const line of lines) {
+                    const sep = line.includes(";") ? ";" : ",";
+                    const parts = line.split(sep).map((p) => p.replace(/^"|"$/g, "").trim());
+                    if (!parts[0] || parts[0].toLowerCase() === "nama") continue;
+                    const tipe: NasabahType = parts[1]?.toLowerCase() === "unit" ? "unit" : "perorangan";
+                    parsed.push({ nama: parts[0], tipeNasabah: tipe, noHp: parts[2] || undefined });
+                  }
+                  const res = importNasabahBatch(parsed);
+                  setFeedback(res);
+                  if (res.ok) setImportedCreds(res.created);
+                }}
+              />
+            </label>
+            {importedCreds.length > 0 && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex flex-wrap items-center justify-between gap-2">
+                <span><strong>{importedCreds.length} akun baru</strong> berhasil dibuat dengan password awal unik (wajib ganti saat login pertama).</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv("kredensial-nasabah-baru.csv", [
+                      ["nama", "no_rekening", "password_awal", "tipe", "no_hp"],
+                      ...importedCreds.map((c) => [c.nama, c.noRekening, c.tempPassword, c.tipeNasabah, c.noHp ?? ""]),
+                    ])
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[34px]"
+                >
+                  <Download className="w-3.5 h-3.5" aria-hidden={true} />
+                  Unduh Kredensial CSV
+                </button>
+              </div>
+            )}
+          </section>
+
           <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#e1e5e3] flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-bold text-[#1a3d4a]">Daftar Akun ({filteredUsers.length})</h2>
@@ -1042,18 +1157,39 @@ export default function BendaharaPage() {
                       <td className="py-2.5 px-3 capitalize">{u.role}</td>
                       <td className="py-2.5 px-3 text-right font-semibold tab-nums">{u.role === "nasabah" ? formatRupiah(u.saldo) : "-"}</td>
                       <td className="py-2.5 px-3"><AccountStatusBadge status={u.statusAkun} /></td>
-                      <td className="py-2.5 px-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setStatusModalUid(u.uid);
-                            setNextStatus(u.statusAkun === "aktif" ? "nonaktif" : "aktif");
-                            setStatusReason("");
-                          }}
-                          className="px-2.5 py-1.5 rounded-md border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[36px]"
-                        >
-                          Ubah Status
-                        </button>
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = resetUserPassword(u.uid);
+                              setFeedback(res);
+                              if (res.ok && res.accountNumber && res.tempPassword) {
+                                setCreatedCredential({
+                                  id: res.accountNumber,
+                                  password: res.tempPassword,
+                                  nama: u.nama,
+                                  noHp: u.noHp,
+                                });
+                              }
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[36px]"
+                          >
+                            <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
+                            Reset PW
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStatusModalUid(u.uid);
+                              setNextStatus(u.statusAkun === "aktif" ? "nonaktif" : "aktif");
+                              setStatusReason("");
+                            }}
+                            className="px-2.5 py-1.5 rounded-md border border-[#e1e5e3] hover:bg-[#f3f5f4] font-semibold min-h-[36px]"
+                          >
+                            Ubah Status
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1251,6 +1387,32 @@ export default function BendaharaPage() {
               <p className="text-xs text-[#4b5563]">Total kg terkumpul per kategori, per nasabah, dan penjualan pengepul.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const rows: (string | number)[][] = [
+                    ["REKAP BANK SAMPAH", APP_CONFIG.unitName],
+                    ["Periode", recapPeriodLabel],
+                    ["Total Berat (kg)", Number((recapTotalGram / 1000).toFixed(2))],
+                    ["Total Kotor (Rp)", recapTotalKotor],
+                    ["Tabungan Nasabah 80% (Rp)", recapTotalNasabah],
+                    ["Dana Pengelolaan 20% (Rp)", recapTotalPengelola],
+                    [],
+                    ["REKAP PER KATEGORI"],
+                    ["Jenis Sampah", "Jumlah Setor", "Total Berat (kg)", "Nilai Kotor (Rp)"],
+                    ...recapByCategory.map((c) => [c.nama, c.jumlahItem, Number((c.beratGram / 1000).toFixed(2)), c.nilaiKotor]),
+                    [],
+                    ["REKAP PER NASABAH"],
+                    ["No. Rekening", "Nama Nasabah", "Jumlah Setor", "Total Berat (kg)", "Kotor (Rp)", "Tabungan Masuk (Rp)", "Saldo Kini (Rp)"],
+                    ...recapByNasabah.map((n) => [n.noRekening, n.nama, n.trxCount, Number((n.beratGram / 1000).toFixed(2)), n.kotor, n.nasabah80, n.saldo]),
+                  ];
+                  downloadCsv(`rekap-bank-sampah-${recapMode}-${recapMode === "minggu" ? activeRecapFriday : recapMonth}.csv`, rows);
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#d1d5db] bg-white hover:bg-[#f7f9f8] text-[#0a0a0a] text-sm font-semibold min-h-[44px]"
+              >
+                <Download className="w-4 h-4" aria-hidden={true} />
+                Export CSV
+              </button>
               <a
                 href={recapWaUrl}
                 target="_blank"
@@ -1447,6 +1609,70 @@ export default function BendaharaPage() {
                 <div className="text-[#4b5563]">Total Nilai Jual</div>
                 <div className="font-bold text-sm text-[#1a3d4a]">{formatRupiah(recapSalesValue)}</div>
               </div>
+            </div>
+          </section>
+
+          {/* Rekap Tahunan / Tren 12 Bulan */}
+          <section className="no-print bg-white border border-[#e1e5e3] rounded-xl p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-bold text-[#1a3d4a]">Tren 12 Bulan ({yearlyYear})</h2>
+                <p className="text-xs text-[#4b5563]">
+                  Total tahun {yearlyYear}: <strong>{formatKg(yearlyTotalBerat)}</strong> | Tabungan: <strong>{formatRupiah(yearlyTotalTabungan)}</strong> | Jual pengepul: <strong>{formatRupiah(yearlyTotalPenjualan)}</strong>
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  aria-label="Pilih tahun tren"
+                  value={yearlyYear}
+                  onChange={(e) => setYearlyYear(e.target.value)}
+                  className="px-2.5 py-1.5 text-xs border border-[#d1d5db] rounded-lg bg-white min-h-[36px]"
+                >
+                  <option value="2025">2025</option>
+                  <option value="2026">2026</option>
+                  <option value="2027">2027</option>
+                </select>
+                <div className="inline-flex p-1 bg-[#f3f5f4] rounded-lg border border-[#e1e5e3] text-xs">
+                  {(
+                    [
+                      ["berat", "Berat"],
+                      ["tabungan", "Tabungan"],
+                      ["penjualan", "Jual"],
+                    ] as const
+                  ).map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setYearlyMetric(k)}
+                      className={`px-2.5 py-1 rounded font-semibold min-h-[28px] ${
+                        yearlyMetric === k ? "bg-white text-[#0f766e] border border-[#d6ddd9]" : "text-[#4b5563]"
+                      }`}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="grid grid-cols-12 gap-1.5 items-end h-36 pt-2 border-b border-[#e1e5e3]" role="img" aria-label="Grafik tren tahunan 12 bulan">
+              {yearlyData.map((b) => {
+                const val = yearlyMetric === "berat" ? b.beratGram : yearlyMetric === "tabungan" ? b.tabungan : b.penjualan;
+                const pct = val > 0 ? Math.max(Math.round((val / yearlyMax) * 100), 8) : 2;
+                return (
+                  <div key={b.label} className="flex flex-col items-center justify-end h-full">
+                    <div
+                      className={`w-full rounded-t transition-all ${val > 0 ? "bg-[#0f766e]" : "bg-[#e1e5e3]"}`}
+                      style={{ height: `${pct}%` }}
+                      title={`${b.label}: ${formatKg(b.beratGram)} | Tabungan ${formatRupiah(b.tabungan)} | Jual ${formatRupiah(b.penjualan)}`}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <div className="grid grid-cols-12 gap-1.5 text-center text-[11px] text-[#4b5563]">
+              {yearlyData.map((b) => (
+                <span key={b.label}>{b.label}</span>
+              ))}
             </div>
           </section>
 

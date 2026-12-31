@@ -45,6 +45,10 @@ interface StoreContextValue {
     noHp?: string;
   }) => ActionResult;
   updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => ActionResult;
+  resetUserPassword: (uid: string) => ActionResult;
+  importNasabahBatch: (
+    rows: { nama: string; tipeNasabah?: NasabahType; noHp?: string }[],
+  ) => ActionResult & { created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] };
   updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => ActionResult;
   addCategory: (nama: string, hargaPerKg: number) => ActionResult;
   renameCategory: (sampahId: string, newName: string) => ActionResult;
@@ -335,6 +339,81 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       ),
     }));
     return { ok: true, message: `Status ${target.nama} diubah ke ${status}` };
+  };
+
+  const resetUserPassword: StoreContextValue["resetUserPassword"] = (uid) => {
+    if (!currentUser || currentUser.role !== "bendahara") {
+      return { ok: false, message: "Hanya bendahara yang dapat mereset password" };
+    }
+    const target = state.users.find((u) => u.uid === uid);
+    if (!target) return { ok: false, message: "Akun tidak ditemukan" };
+    const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.uid === uid ? { ...u, passwordDemo: tempPassword, mustChangePassword: true } : u,
+      ),
+      auditLogs: addAudit(prev, "reset_password", uid, `Reset password untuk ${target.nama}`),
+    }));
+    return {
+      ok: true,
+      message: `Password sementara baru dibuat untuk ${target.nama}`,
+      tempPassword,
+      accountNumber: target.noRekening ?? target.username ?? target.uid,
+    };
+  };
+
+  const importNasabahBatch: StoreContextValue["importNasabahBatch"] = (rows) => {
+    if (!currentUser || currentUser.role !== "bendahara") {
+      return { ok: false, message: "Hanya bendahara yang dapat mengimpor nasabah", created: [] };
+    }
+    const year = new Date().getFullYear();
+    const now = new Date().toISOString();
+    let seq = nextAccountSequence(
+      state.users.map((u) => u.noRekening),
+      year,
+    );
+    const existingNames = new Set(state.users.filter((u) => u.role === "nasabah").map((u) => u.nama.toLowerCase()));
+    const newUsers: UserAccount[] = [];
+    const created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] = [];
+
+    for (const raw of rows) {
+      const cleanName = raw.nama.trim();
+      if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
+      existingNames.add(cleanName.toLowerCase());
+      const noRekening = generateAccountNumber(year, seq++);
+      const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
+      const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
+      const cleanPhone = raw.noHp?.trim() || undefined;
+      newUsers.push({
+        uid: newId("u"),
+        unitId: APP_CONFIG.unitId,
+        nama: cleanName,
+        role: "nasabah",
+        tipeNasabah,
+        noRekening,
+        noHp: cleanPhone,
+        passwordDemo: tempPassword,
+        saldo: 0,
+        statusAkun: "aktif",
+        mustChangePassword: true,
+        createdAt: now,
+        statusUpdatedAt: now,
+      });
+      created.push({ nama: cleanName, noRekening, tempPassword, tipeNasabah, noHp: cleanPhone });
+    }
+
+    if (newUsers.length === 0) {
+      return { ok: false, message: "Tidak ada data nasabah baru yang valid untuk diimpor (cek duplikat / format).", created: [] };
+    }
+
+    setState((prev) => ({
+      ...prev,
+      users: [...prev.users, ...newUsers],
+      auditLogs: addAudit(prev, "import_nasabah", "batch-csv", `Import massal CSV: ${newUsers.length} akun nasabah baru`),
+    }));
+    return { ok: true, message: `${newUsers.length} nasabah berhasil diimpor.`, created };
   };
 
   const updateCategoryPrice: StoreContextValue["updateCategoryPrice"] = (sampahId, newPrice, tanggalISO, catatan) => {
@@ -787,6 +866,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     changePassword,
     createAccount,
     updateAccountStatus,
+    resetUserPassword,
+    importNasabahBatch,
     updateCategoryPrice,
     addCategory,
     renameCategory,
