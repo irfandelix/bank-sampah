@@ -7,7 +7,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
 export default function LoginPage() {
-  const { login, state, isLiveFirebase, sessionMessage, clearSessionMessage } = useStore();
+  const { login, state, hydrated, isLiveFirebase, sessionMessage, clearSessionMessage } = useStore();
   const router = useRouter();
   const [mode, setMode] = useState<"nasabah" | "pengurus">("nasabah");
   const [identifier, setIdentifier] = useState("");
@@ -184,7 +184,7 @@ export default function LoginPage() {
         </section>
 
         {/* Demo Quick-Fill Panel (Prototype Only) */}
-        {!isLiveFirebase && (
+        {hydrated && !isLiveFirebase && (
         <section className="bg-white border border-[#e1e5e3] rounded-xl overflow-hidden">
           <div className="px-4 py-2.5 bg-[#f7f9f8] border-b border-[#e1e5e3] flex items-center gap-1.5 text-xs font-semibold text-[#1a3d4a]">
             <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
