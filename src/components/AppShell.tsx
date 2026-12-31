@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { LogOut, MoreHorizontal, Recycle, RotateCcw, X } from "lucide-react";
+import { LogOut, MoreHorizontal, RotateCcw, X } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import type { UserAccount } from "@/lib/types";
 
@@ -16,6 +16,7 @@ export interface NavItem {
 interface AppShellProps {
   user: UserAccount;
   subtitle: string;
+  logoUrl?: string;
   navItems: NavItem[];
   activeTab: string;
   onTabChange: (id: string) => void;
@@ -27,6 +28,7 @@ interface AppShellProps {
 export function AppShell({
   user,
   subtitle,
+  logoUrl,
   navItems,
   activeTab,
   onTabChange,
@@ -34,6 +36,7 @@ export function AppShell({
   onResetDemo,
   children,
 }: AppShellProps) {
+  const brandLogo = logoUrl || "/logo-dlh.jpg";
   const [moreOpen, setMoreOpen] = useState(false);
   const hasOverflow = navItems.length > 5;
   const mobilePrimaryItems = hasOverflow ? navItems.slice(0, 4) : navItems;
@@ -46,9 +49,11 @@ export function AppShell({
       {/* Desktop Sidebar */}
       <aside className="no-print hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-[#e1e7db]">
         <div className="px-5 py-5 border-b border-[#e1e7db] flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg hero-civic flex items-center justify-center shrink-0">
-            <Recycle className="w-5 h-5" aria-hidden={true} />
-          </div>
+          <img
+            src={brandLogo}
+            alt={`Logo ${APP_CONFIG.unitName}`}
+            className="w-9 h-9 rounded-lg object-cover border border-[#e1e7db] bg-white shrink-0"
+          />
           <div className="min-w-0">
             <div className="text-sm font-bold text-[#1f3318] truncate">{APP_CONFIG.unitName}</div>
             <div className="text-xs text-[#525e4c] truncate">{subtitle}</div>
@@ -116,9 +121,11 @@ export function AppShell({
       {/* Mobile Header */}
       <header className="no-print lg:hidden sticky top-0 z-20 bg-white border-b border-[#e1e7db] px-4 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-lg hero-civic flex items-center justify-center shrink-0">
-            <Recycle className="w-4 h-4" aria-hidden={true} />
-          </div>
+          <img
+            src={brandLogo}
+            alt={`Logo ${APP_CONFIG.unitName}`}
+            className="w-8 h-8 rounded-lg object-cover border border-[#e1e7db] bg-white shrink-0"
+          />
           <div className="min-w-0">
             <div className="text-sm font-bold text-[#1f3318] truncate">{APP_CONFIG.unitName}</div>
             <div className="text-xs text-[#525e4c] truncate">{subtitle}</div>

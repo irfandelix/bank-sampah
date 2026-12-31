@@ -185,6 +185,34 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (action === "update_unit_logo") {
+      if (user.role !== "bendahara") return forbidden("Hanya Bendahara yang dapat mengubah logo unit.");
+      const targetUnitId = String(payload.unitId ?? unitId).trim();
+      if (!user.isInduk && targetUnitId !== unitId) {
+        return forbidden("Admin unit hanya dapat mengubah logo unit sendiri.");
+      }
+      const logoUrl = String(payload.logoUrl ?? "").trim();
+      const isValidDataUrl = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(logoUrl);
+      if (logoUrl !== "" && (!isValidDataUrl || logoUrl.length > 120_000)) {
+        return jsonNoStore({ ok: false, message: "Format gambar harus PNG/JPG/WebP dan ukuran maksimal ~90 KB setelah dikompresi" }, 400);
+      }
+      const ref = db.collection("units").doc(targetUnitId);
+      const snap = await ref.get();
+      if (!snap.exists) return jsonNoStore({ ok: false, message: "Unit tidak ditemukan" }, 404);
+      const uData = snap.data() as UnitInfo;
+      await ref.update({ logoUrl: logoUrl || "" });
+      await appendAuditServer(
+        user,
+        "ubah_logo_unit",
+        targetUnitId,
+        logoUrl ? `Logo profil unit ${uData.nama} diperbarui` : `Logo profil unit ${uData.nama} direset ke default`,
+      );
+      return jsonNoStore({
+        ok: true,
+        message: logoUrl ? `Logo unit "${uData.nama}" berhasil diperbarui` : `Logo unit "${uData.nama}" dikembalikan ke default`,
+      });
+    }
+
     // 1. CREATE ACCOUNT (bendahara, terisolasi per unit)
     if (action === "create_account") {
       if (user.role !== "bendahara") return forbidden();

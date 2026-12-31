@@ -129,7 +129,8 @@ export default function PetugasPage() {
   return (
     <AppShell
       user={currentUser}
-      subtitle="Petugas Timbang"
+      subtitle={state.currentUnit?.nama ?? "Petugas Timbang"}
+      logoUrl={state.currentUnit?.logoUrl}
       navItems={NAV_ITEMS}
       activeTab={tab}
       onTabChange={setTab}

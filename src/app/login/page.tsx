@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Lock, Recycle, ShieldCheck, UserCheck } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Lock, ShieldCheck, UserCheck } from "lucide-react";
 import { APP_CONFIG } from "@/lib/config";
 import { useStore } from "@/lib/store";
 
@@ -58,9 +58,11 @@ export default function LoginPage() {
       <div className="w-full max-w-md space-y-5">
         {/* Brand Header */}
         <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-2xl hero-civic flex items-center justify-center mx-auto">
-            <Recycle className="w-6 h-6" aria-hidden={true} />
-          </div>
+          <img
+            src="/logo-dlh.jpg"
+            alt={`Logo ${APP_CONFIG.unitName}`}
+            className="w-16 h-16 rounded-2xl object-cover border border-[#e1e7db] bg-white mx-auto"
+          />
           <div>
             <h1 className="text-xl font-bold text-[#1f3318] tracking-tight">{APP_CONFIG.unitName}</h1>
             <p className="text-xs text-[#525e4c] mt-0.5">{APP_CONFIG.institutionName}</p>

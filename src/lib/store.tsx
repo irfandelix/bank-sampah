@@ -70,6 +70,7 @@ interface StoreContextValue {
   }) => Promise<ActionResult>;
   toggleUnitStatus: (unitId: string, status: "aktif" | "nonaktif") => Promise<ActionResult>;
   resetUnitAdminPassword: (unitId: string) => Promise<ActionResult>;
+  updateUnitLogo: (unitId: string, logoUrl: string) => Promise<ActionResult>;
   createAccount: (input: {
     nama: string;
     role: Role;
@@ -422,6 +423,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: `Password baru dibuat untuk admin ${unit?.nama ?? unitId}`, accountNumber: unit?.adminUsername, tempPassword };
   };
 
+  const updateUnitLogo: StoreContextValue["updateUnitLogo"] = async (unitId, logoUrl) => {
+    if (isLiveFirebase) return postAction("update_unit_logo", { unitId, logoUrl });
+    setState((prev) => ({
+      ...prev,
+      currentUnit: prev.currentUnit?.id === unitId ? { ...prev.currentUnit, logoUrl } : prev.currentUnit,
+      units: (prev.units ?? []).map((u) => (u.id === unitId ? { ...u, logoUrl } : u)),
+      auditLogs: addAudit(prev, "ubah_logo_unit", unitId, logoUrl ? "Logo unit diperbarui" : "Logo unit direset ke default"),
+    }));
+    return { ok: true, message: logoUrl ? "Logo unit berhasil diperbarui" : "Logo unit dikembalikan ke default" };
+  };
+
   const createAccount: StoreContextValue["createAccount"] = async (input) => {
     if (isLiveFirebase) return postAction("create_account", input);
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
@@ -768,6 +780,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     createUnit,
     toggleUnitStatus,
     resetUnitAdminPassword,
+    updateUnitLogo,
     createAccount,
     updateAccountStatus,
     resetUserPassword,

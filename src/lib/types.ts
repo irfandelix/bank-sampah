@@ -13,6 +13,7 @@ export interface UnitInfo {
   adminUsername?: string;
   adminNama?: string;
   adminNoHp?: string;
+  logoUrl?: string; // Data URL kecil (<=256px) atau path default /logo-dlh.jpg
   createdAt: string;
 }
 

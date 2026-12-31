@@ -143,7 +143,8 @@ export default function NasabahPage() {
   return (
     <AppShell
       user={currentUser}
-      subtitle="Portal Nasabah"
+      subtitle={state.currentUnit?.nama ?? "Portal Nasabah"}
+      logoUrl={state.currentUnit?.logoUrl}
       navItems={NAV_ITEMS}
       activeTab={tab}
       onTabChange={setTab}

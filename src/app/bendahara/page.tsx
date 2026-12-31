@@ -22,6 +22,7 @@ import { AppShell, type NavItem } from "@/components/AppShell";
 import { ConfirmModal, NoticeModal, type ModalVariant } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
+import { UnitLogoSettings } from "@/components/UnitLogoSettings";
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildMonthlyCarryForward,
@@ -53,6 +54,7 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   buat_unit: { label: "Unit Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   ubah_status_unit: { label: "Status Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
   reset_password_admin_unit: { label: "Reset PW Admin Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  ubah_logo_unit: { label: "Ubah Logo Unit", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
   import_nasabah: { label: "Import Nasabah CSV", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   reset_password: { label: "Reset Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
@@ -81,6 +83,7 @@ export default function BendaharaPage() {
     createUnit,
     toggleUnitStatus,
     resetUnitAdminPassword,
+    updateUnitLogo,
     createAccount,
     updateAccountStatus,
     resetUserPassword,
@@ -432,6 +435,7 @@ export default function BendaharaPage() {
     <AppShell
       user={currentUser}
       subtitle={state.currentUnit?.nama ?? (currentUser.isInduk ? "Bendahara Pusat DLH" : "Panel Bendahara")}
+      logoUrl={state.currentUnit?.logoUrl}
       navItems={navItems}
       activeTab={tab}
       onTabChange={setTab}
@@ -1782,6 +1786,19 @@ export default function BendaharaPage() {
       {/* REKAP & CETAK PDF BENDAHARA */}
       {tab === "rekap" && (
         <div className="space-y-4 print-sheet">
+          <UnitLogoSettings
+            currentUnitId={currentUser.unitId}
+            units={
+              currentUser.isInduk && (state.units?.length ?? 0) > 0
+                ? state.units!
+                : state.currentUnit
+                  ? [state.currentUnit]
+                  : []
+            }
+            isInduk={Boolean(currentUser.isInduk)}
+            onSaveLogo={updateUnitLogo}
+            onFeedback={setFeedback}
+          />
           {/* Print Header */}
           <div className="print-only hidden border-b border-slate-400 pb-3 mb-4">
             <div className="flex items-start justify-between gap-4">
