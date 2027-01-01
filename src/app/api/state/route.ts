@@ -5,6 +5,7 @@ import type {
   AuditLogEntry,
   BankSampahState,
   CashEntry,
+  CollectorProfile,
   CollectorSale,
   DepositTransaction,
   PriceHistoryEntry,
@@ -93,13 +94,14 @@ export async function GET() {
   }
 
   // Bendahara unit (dan data lintas unit khusus jika isInduk === true)
-  const [usersSnap, depSnap, wdSnap, adjSnap, cashSnap, saleSnap, logSnap] = await Promise.all([
+  const [usersSnap, depSnap, wdSnap, adjSnap, cashSnap, saleSnap, collectorSnap, logSnap] = await Promise.all([
     db.collection("users").where("unitId", "==", unitId).get(),
     db.collection("transaksi_setor").where("unitId", "==", unitId).get(),
     db.collection("tarik_tunai").where("unitId", "==", unitId).get(),
     db.collection("jurnal_penyesuaian").where("unitId", "==", unitId).get(),
     db.collection("buku_kas").where("unitId", "==", unitId).get(),
     db.collection("jual_pengepul").where("unitId", "==", unitId).get(),
+    db.collection("pengepul").where("unitId", "==", unitId).get(),
     db.collection("audit_logs").where("unitId", "==", unitId).get(),
   ]);
 
@@ -155,6 +157,9 @@ export async function GET() {
     collectorSales: saleSnap.docs
       .map((d) => ({ ...(d.data() as CollectorSale), id: d.id }))
       .sort((a, b) => b.tanggal.localeCompare(a.tanggal)),
+    collectors: collectorSnap.docs
+      .map((d) => ({ ...(d.data() as CollectorProfile), id: d.id }))
+      .sort((a, b) => a.nama.localeCompare(b.nama)),
     auditLogs: logSnap.docs
       .map((d) => ({ ...(d.data() as AuditLogEntry), id: d.id }))
       .sort((a, b) => b.timestamp.localeCompare(a.timestamp))

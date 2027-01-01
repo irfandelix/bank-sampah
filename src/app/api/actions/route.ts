@@ -816,6 +816,58 @@ export async function POST(req: NextRequest) {
       return jsonNoStore({ ok: true, message: "Penjualan ke pengepul dicatat" });
     }
 
+    if (action === "save_collector") {
+      if (user.role !== "bendahara") return forbidden();
+      const id = String(payload.id ?? "").trim();
+      const nama = String(payload.nama ?? "").trim();
+      const alamat = String(payload.alamat ?? "").trim();
+      const noHp = String(payload.noHp ?? "").trim() || undefined;
+      const catatan = String(payload.catatan ?? "").trim() || undefined;
+      const rawPrices = (payload.hargaSampah ?? {}) as Record<string, unknown>;
+      if (!nama || !alamat) {
+        return jsonNoStore({ ok: false, message: "Nama dan alamat pengepul wajib diisi" }, 400);
+      }
+      const hargaSampah: Record<string, number> = {};
+      for (const [k, v] of Object.entries(rawPrices)) {
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0) hargaSampah[k] = Math.round(num);
+      }
+      const ref = id ? db.collection("pengepul").doc(id) : db.collection("pengepul").doc();
+      if (id) {
+        const existing = await ref.get();
+        if (!existing.exists || existing.data()?.unitId !== unitId) {
+          return jsonNoStore({ ok: false, message: "Data pengepul tidak ditemukan" }, 404);
+        }
+      }
+      await ref.set({
+        id: ref.id,
+        unitId,
+        nama,
+        alamat,
+        ...(noHp ? { noHp } : {}),
+        hargaSampah,
+        ...(catatan ? { catatan } : {}),
+        updatedAt: now,
+      });
+      await appendAuditServer(user, "simpan_pengepul", ref.id, `${id ? "Perbarui" : "Tambah"} pengepul ${nama}`);
+      return jsonNoStore({ ok: true, message: id ? `Data pengepul "${nama}" diperbarui.` : `Pengepul "${nama}" ditambahkan.` });
+    }
+
+    if (action === "delete_collector") {
+      if (user.role !== "bendahara") return forbidden();
+      const id = String(payload.id ?? "").trim();
+      if (!id) return jsonNoStore({ ok: false, message: "ID pengepul tidak valid" }, 400);
+      const ref = db.collection("pengepul").doc(id);
+      const snap = await ref.get();
+      if (!snap.exists || snap.data()?.unitId !== unitId) {
+        return jsonNoStore({ ok: false, message: "Data pengepul tidak ditemukan" }, 404);
+      }
+      const nama = String(snap.data()?.nama ?? id);
+      await ref.delete();
+      await appendAuditServer(user, "hapus_pengepul", id, `Hapus pengepul ${nama}`);
+      return jsonNoStore({ ok: true, message: `Pengepul "${nama}" dihapus.` });
+    }
+
     return jsonNoStore({ ok: false, message: `Aksi tidak dikenal: ${action}` }, 400);
   } catch (err) {
     const code = err instanceof Error ? err.message : "ERROR";

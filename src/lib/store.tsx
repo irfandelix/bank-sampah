@@ -109,6 +109,15 @@ interface StoreContextValue {
     totalNilaiJual: number,
     keterangan: string,
   ) => Promise<ActionResult>;
+  saveCollector: (input: {
+    id?: string;
+    nama: string;
+    alamat: string;
+    noHp?: string;
+    catatan?: string;
+    hargaSampah: Record<string, number>;
+  }) => Promise<ActionResult>;
+  deleteCollector: (id: string) => Promise<ActionResult>;
   resetDemoData: () => void;
 }
 
@@ -782,6 +791,39 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Penjualan dicatat" };
   };
 
+  const saveCollector: StoreContextValue["saveCollector"] = async (input) => {
+    if (isLiveFirebase) return postAction("save_collector", input);
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    const nama = input.nama.trim();
+    const alamat = input.alamat.trim();
+    if (!nama || !alamat) return { ok: false, message: "Nama dan alamat pengepul wajib diisi" };
+    const id = input.id || newId("png");
+    const now = new Date().toISOString();
+    setState((prev) => {
+      const list = prev.collectors ?? [];
+      const next = input.id
+        ? list.map((c) => (c.id === id ? { ...c, nama, alamat, noHp: input.noHp?.trim() || undefined, catatan: input.catatan?.trim() || undefined, hargaSampah: input.hargaSampah, updatedAt: now } : c))
+        : [{ id, unitId: currentUser.unitId, nama, alamat, noHp: input.noHp?.trim() || undefined, catatan: input.catatan?.trim() || undefined, hargaSampah: input.hargaSampah, updatedAt: now }, ...list];
+      return {
+        ...prev,
+        collectors: next,
+        auditLogs: addAudit(prev, "simpan_pengepul", id, `${input.id ? "Perbarui" : "Tambah"} pengepul ${nama}`),
+      };
+    });
+    return { ok: true, message: input.id ? `Data pengepul "${nama}" diperbarui.` : `Pengepul "${nama}" ditambahkan.` };
+  };
+
+  const deleteCollector: StoreContextValue["deleteCollector"] = async (id) => {
+    if (isLiveFirebase) return postAction("delete_collector", { id });
+    if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    setState((prev) => ({
+      ...prev,
+      collectors: (prev.collectors ?? []).filter((c) => c.id !== id),
+      auditLogs: addAudit(prev, "hapus_pengepul", id, `Hapus pengepul ${id}`),
+    }));
+    return { ok: true, message: "Pengepul dihapus." };
+  };
+
   const resetDemoData = () => {
     if (isLiveFirebase) return;
     window.localStorage.removeItem(STORAGE_KEY);
@@ -819,6 +861,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     createAdjustment,
     addCashEntry,
     addCollectorSale,
+    saveCollector,
+    deleteCollector,
     resetDemoData,
   };
 

@@ -147,6 +147,17 @@ export interface CollectorSale {
   dibuatOleh: string;
 }
 
+export interface CollectorProfile {
+  id: string;
+  unitId: string;
+  nama: string;
+  alamat: string;
+  noHp?: string;
+  hargaSampah: Record<string, number>; // sampahId -> harga jual pengepul (Rp/kg)
+  catatan?: string;
+  updatedAt: string;
+}
+
 export interface AuditLogEntry {
   id: string;
   unitId: string;
@@ -173,5 +184,6 @@ export interface BankSampahState {
   adjustments: AdjustmentJournal[];
   cashEntries: CashEntry[];
   collectorSales: CollectorSale[];
+  collectors?: CollectorProfile[];
   auditLogs: AuditLogEntry[];
 }

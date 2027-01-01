@@ -25,6 +25,7 @@ import { MonthPicker } from "@/components/MonthPicker";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
+import { CollectorCatalog } from "@/components/CollectorCatalog";
 import { downloadNasabahTemplateExcel, parseNasabahExcelFile } from "@/lib/excel-nasabah";
 import { APP_CONFIG } from "@/lib/config";
 import {
@@ -73,6 +74,8 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   jurnal_koreksi: { label: "Jurnal Koreksi", className: "bg-rose-50 text-rose-800 border-rose-200" },
   catat_kas: { label: "Catat Kas", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
   jual_pengepul: { label: "Jual ke Pengepul", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
+  simpan_pengepul: { label: "Simpan Pengepul", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
+  hapus_pengepul: { label: "Hapus Pengepul", className: "bg-rose-50 text-rose-800 border-rose-200" },
 };
 
 export default function BendaharaPage() {
@@ -101,6 +104,8 @@ export default function BendaharaPage() {
     createAdjustment,
     addCashEntry,
     addCollectorSale,
+    saveCollector,
+    deleteCollector,
   } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState("ringkasan");
@@ -1763,8 +1768,26 @@ export default function BendaharaPage() {
         <div className="space-y-4">
           <div>
             <h1 className="text-lg font-bold text-[#1f3318]">Kas Pengelola &amp; Penjualan Pengepul</h1>
-            <p className="text-xs text-[#525e4c]">Menggantikan sheet PENGELOLA (20% + laba pemilahan - pengeluaran) dan sheet JUAL.</p>
+            <p className="text-xs text-[#525e4c]">Buku kas terpisah dari saldo nasabah serta katalog pengepul dan harga jual per kg.</p>
           </div>
+          <CollectorCatalog
+            collectors={state.collectors ?? []}
+            categories={state.categories}
+            onSave={saveCollector}
+            onDelete={(id, nama) => {
+              setConfirmState({
+                variant: "warning",
+                title: "Hapus Pengepul",
+                message: `Hapus "${nama}" dari katalog pengepul?`,
+                confirmLabel: "Ya, Hapus",
+                onConfirm: async () => {
+                  const res = await deleteCollector(id);
+                  setFeedback(res);
+                },
+              });
+            }}
+            onFeedback={setFeedback}
+          />
 
           <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="bg-white border border-[#e1e7db] rounded-xl p-4">
