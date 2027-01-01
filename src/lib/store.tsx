@@ -338,6 +338,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const logout: StoreContextValue["logout"] = async () => {
     setSessionMessage(null);
     if (isLiveFirebase) {
+      const oldToken = typeof window !== "undefined" ? window.localStorage.getItem("bank-sampah-fcm-token") : null;
+      if (oldToken) {
+        await fetch("/api/push/subscribe", {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: oldToken }),
+        }).catch(() => {});
+        window.localStorage.removeItem("bank-sampah-fcm-token");
+      }
       await fetch("/api/auth/logout", { method: "POST" });
       setState(EMPTY_STATE);
       return;
