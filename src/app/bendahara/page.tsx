@@ -855,7 +855,7 @@ export default function BendaharaPage() {
                     `Tanggal: ${formatDateID(priceDate)}`,
                     ``,
                     ...state.categories.map(
-                      (c) => `- ${c.nama}: Acuan ${formatRupiah(c.hargaPerKg)}/kg (Terima bersih ${formatRupiah(Math.round(c.hargaPerKg * 0.8))}/kg)`,
+                      (c) => `- ${c.nama}: ${formatRupiah(c.hargaPerKg)}/kg`,
                     ),
                     ``,
                     `Mari pilah & tabung sampah Anda minggu ini.`,
