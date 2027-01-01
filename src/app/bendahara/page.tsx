@@ -846,29 +846,7 @@ export default function BendaharaPage() {
               <h1 className="text-lg font-bold text-[#1f3318]">Harga &amp; Kategori Sampah</h1>
               <p className="text-xs text-[#525e4c]">{APP_CONFIG.categoryRevisionNote}</p>
             </div>
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <a
-                href={buildWhatsAppUrl(
-                  [
-                    `*PENGUMUMAN HARGA JUMAT*`,
-                    `${state.currentUnit?.nama ?? APP_CONFIG.unitName}`,
-                    `Tanggal: ${formatDateID(priceDate)}`,
-                    ``,
-                    ...state.categories.map(
-                      (c) => `- ${c.nama}: ${formatRupiah(c.hargaPerKg)}/kg`,
-                    ),
-                    ``,
-                    `Mari pilah & tabung sampah Anda minggu ini.`,
-                  ].join("\n"),
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-sm font-semibold min-h-[44px] transition-colors"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" aria-hidden={true} />
-                Bagikan Harga ke WhatsApp
-              </a>
-              <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db]" role="tablist" aria-label="Pilih tampilan harga dan kategori">
+            <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] shrink-0" role="tablist" aria-label="Pilih tampilan harga dan kategori">
               <button
                 type="button"
                 role="tab"
@@ -891,9 +869,43 @@ export default function BendaharaPage() {
               >
                 Daftar Kategori ({state.categories.length})
               </button>
-              </div>
             </div>
           </div>
+
+          <section className="bg-[#ecf3e5] border border-[#cddbc0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start sm:items-center gap-3 min-w-0">
+              <span className="w-10 h-10 rounded-xl bg-white border border-[#cddbc0] text-[#487126] flex items-center justify-center shrink-0">
+                <MessageCircle className="w-5 h-5" aria-hidden={true} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-[#1f3318]">Pengumuman Harga Jumat ke WhatsApp</h2>
+                <p className="text-xs text-[#35402f] mt-0.5">
+                  Kirim daftar {state.categories.length} kategori dan harga per kg terbaru langsung ke grup nasabah.
+                </p>
+              </div>
+            </div>
+            <a
+              href={buildWhatsAppUrl(
+                [
+                  `*PENGUMUMAN HARGA JUMAT*`,
+                  `${state.currentUnit?.nama ?? APP_CONFIG.unitName}`,
+                  `Tanggal: ${formatDateID(priceDate)}`,
+                  ``,
+                  ...state.categories.map(
+                    (c) => `- ${c.nama}: ${formatRupiah(c.hargaPerKg)}/kg`,
+                  ),
+                  ``,
+                  `Mari pilah & tabung sampah Anda minggu ini.`,
+                ].join("\n"),
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-sm font-semibold min-h-[44px] shrink-0 transition-colors"
+            >
+              <MessageCircle className="w-4 h-4 shrink-0" aria-hidden={true} />
+              Bagikan ke WhatsApp
+            </a>
+          </section>
 
           {hargaView === "update" && (
             <>
