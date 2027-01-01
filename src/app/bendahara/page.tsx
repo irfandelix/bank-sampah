@@ -26,6 +26,8 @@ import { ThemedSelect } from "@/components/ThemedSelect";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
 import { CollectorCatalog } from "@/components/CollectorCatalog";
+import { EmptyState } from "@/components/EmptyState";
+import { PriceDeltaBadge } from "@/components/PriceDeltaBadge";
 import { downloadNasabahTemplateExcel, parseNasabahExcelFile } from "@/lib/excel-nasabah";
 import { APP_CONFIG } from "@/lib/config";
 import {
@@ -576,8 +578,23 @@ export default function BendaharaPage() {
                     if (filtered.length === 0) {
                       return (
                         <tr>
-                          <td colSpan={6} className="py-6 px-3 text-center text-[#525e4c]">
-                            Tidak ada transaksi yang cocok dengan filter.
+                          <td colSpan={6}>
+                            <EmptyState
+                              icon={ClipboardList}
+                              title="Tidak ada transaksi ditemukan"
+                              description={txQuery || txDateFilter ? "Coba ubah kata kunci atau reset filter pencarian." : "Belum ada setoran sampah tercatat di unit ini."}
+                              action={
+                                (txQuery || txDateFilter) ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => { setTxQuery(""); setTxDateFilter(""); }}
+                                    className="px-3.5 py-2 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f1f5ec] text-xs font-semibold text-[#171d14] min-h-[40px]"
+                                  >
+                                    Reset Filter
+                                  </button>
+                                ) : undefined
+                              }
+                            />
                           </td>
                         </tr>
                       );
@@ -1011,7 +1028,7 @@ export default function BendaharaPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e7db]">
-                  {carryRows.map((row) => (
+                  {carryRows.map((row, idx) => (
                     <tr key={row.fridayISO}>
                       <td className="py-2 px-3 font-medium">{row.label}</td>
                       <td className="py-2 px-3 text-right font-semibold tab-nums text-[#35402f]">
@@ -1021,7 +1038,10 @@ export default function BendaharaPage() {
                         {row.hargaPerKg !== null ? formatRupiah(Math.round(row.hargaPerKg * 0.8)) : "-"}
                       </td>
                       <td className="py-2 px-3 text-[#525e4c]">
-                        {row.hargaPerKg === null ? "Belum ada data" : row.isCarryForward ? "Carry-forward" : "Penetapan baru"}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span>{row.hargaPerKg === null ? "Belum ada data" : row.isCarryForward ? "Carry-forward" : "Penetapan baru"}</span>
+                          <PriceDeltaBadge current={row.hargaPerKg} previous={idx > 0 ? carryRows[idx - 1].hargaPerKg : null} />
+                        </div>
                       </td>
                     </tr>
                   ))}

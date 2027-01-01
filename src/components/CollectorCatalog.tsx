@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, MessageCircle, Pencil, Plus, Trash2, X } from "lucide-react";
+import { LayoutGrid, MapPin, MessageCircle, Pencil, Plus, Store, Table2, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
 import { buildWhatsAppUrl, formatRupiah } from "@/lib/pricing";
 import type { CollectorProfile, WasteCategory } from "@/lib/types";
 
@@ -28,6 +29,7 @@ export function CollectorCatalog({
   onFeedback,
 }: CollectorCatalogProps) {
   const [formOpen, setFormOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"kartu" | "tabel">("kartu");
   const [editingId, setEditingId] = useState<string | undefined>(undefined);
   const [nama, setNama] = useState("");
   const [alamat, setAlamat] = useState("");
@@ -84,25 +86,59 @@ export function CollectorCatalog({
     }
   }
 
+  const activeCategories = categories.filter((cat) =>
+    collectors.some((c) => (c.hargaSampah?.[cat.id] ?? 0) > 0),
+  );
+
   return (
     <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 className="text-sm font-bold text-[#1f3318]">Katalog Pengepul &amp; Harga Jual ({collectors.length})</h2>
           <p className="text-xs text-[#525e4c]">Daftar nama, alamat, kontak, dan harga beli masing-masing sampah per kg.</p>
         </div>
-        <button
-          type="button"
-          onClick={openNew}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
-        >
-          <Plus className="w-3.5 h-3.5" aria-hidden={true} />
-          Tambah Pengepul
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {collectors.length > 0 && (
+            <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db]" role="tablist" aria-label="Pilih tampilan katalog pengepul">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "kartu"}
+                onClick={() => setViewMode("kartu")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold min-h-[40px] ${
+                  viewMode === "kartu" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden={true} />
+                Kartu
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === "tabel"}
+                onClick={() => setViewMode("tabel")}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold min-h-[40px] ${
+                  viewMode === "tabel" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"
+                }`}
+              >
+                <Table2 className="w-3.5 h-3.5" aria-hidden={true} />
+                Tabel
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={openNew}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
+          >
+            <Plus className="w-3.5 h-3.5" aria-hidden={true} />
+            Tambah Pengepul
+          </button>
+        </div>
       </div>
 
       {formOpen && (
-        <form onSubmit={handleSubmit} className="p-4 rounded-xl bg-[#f1f5ec] border border-[#e1e7db] space-y-3">
+        <form onSubmit={handleSubmit} className="p-4 rounded-xl bg-[#f1f5ec] border border-[#e1e7db] space-y-3 tab-panel-in">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-[#1f3318]">
               {editingId ? "Ubah Data Pengepul" : "Tambah Pengepul Baru"}
@@ -111,7 +147,7 @@ export function CollectorCatalog({
               type="button"
               onClick={() => setFormOpen(false)}
               aria-label="Tutup form pengepul"
-              className="p-1.5 rounded-lg text-[#525e4c] hover:bg-white"
+              className="p-1.5 rounded-lg text-[#525e4c] hover:bg-white min-w-[40px] min-h-[40px] flex items-center justify-center"
             >
               <X className="w-4 h-4" aria-hidden={true} />
             </button>
@@ -122,7 +158,7 @@ export function CollectorCatalog({
               placeholder="Nama pengepul / UD"
               value={nama}
               onChange={(e) => setNama(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
               required
             />
             <input
@@ -130,14 +166,14 @@ export function CollectorCatalog({
               placeholder="No. HP / WhatsApp (opsional)"
               value={noHp}
               onChange={(e) => setNoHp(e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
             />
             <input
               type="text"
               placeholder="Alamat lengkap pengepul"
               value={alamat}
               onChange={(e) => setAlamat(e.target.value)}
-              className="sm:col-span-2 w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+              className="sm:col-span-2 w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
               required
             />
             <input
@@ -145,7 +181,7 @@ export function CollectorCatalog({
               placeholder="Catatan (opsional, mis. jadwal jemput)"
               value={catatan}
               onChange={(e) => setCatatan(e.target.value)}
-              className="sm:col-span-2 w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+              className="sm:col-span-2 w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
             />
           </div>
 
@@ -189,11 +225,66 @@ export function CollectorCatalog({
       )}
 
       {collectors.length === 0 ? (
-        <p className="py-6 text-xs text-[#525e4c] text-center border border-dashed border-[#e1e7db] rounded-xl">
-          Belum ada data pengepul. Klik <strong>Tambah Pengepul</strong> untuk mencatat nama, alamat, dan harga jual masing-masing sampah.
-        </p>
+        <div className="border border-dashed border-[#cddbc0] rounded-xl bg-[#fafbf8]">
+          <EmptyState
+            icon={Store}
+            title="Belum ada pengepul terdaftar"
+            description="Catat nama, alamat, nomor WhatsApp, dan harga beli per kg agar mudah dibandingkan saat menjual sampah."
+            action={
+              !formOpen && (
+                <button
+                  type="button"
+                  onClick={openNew}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden={true} />
+                  Tambah Pengepul Pertama
+                </button>
+              )
+            }
+          />
+        </div>
+      ) : viewMode === "tabel" ? (
+        <div className="overflow-x-auto tab-panel-in">
+          <table className="w-full text-left text-xs border-collapse min-w-[520px]">
+            <thead>
+              <tr className="bg-[#f1f5ec] border-b border-[#e1e7db] text-[#525e4c]">
+                <th className="py-2.5 px-3 font-semibold whitespace-nowrap">Jenis Sampah</th>
+                {collectors.map((c) => (
+                  <th key={c.id} className="py-2.5 px-3 font-semibold text-right whitespace-nowrap">
+                    {c.nama}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e1e7db]">
+              {(activeCategories.length > 0 ? activeCategories : categories).map((cat) => {
+                const maxHarga = Math.max(...collectors.map((c) => c.hargaSampah?.[cat.id] ?? 0));
+                return (
+                  <tr key={cat.id}>
+                    <td className="py-2.5 px-3 font-medium text-[#171d14]">{cat.nama}</td>
+                    {collectors.map((c) => {
+                      const val = c.hargaSampah?.[cat.id] ?? 0;
+                      const isBest = val > 0 && val === maxHarga && collectors.length > 1;
+                      return (
+                        <td
+                          key={c.id}
+                          className={`py-2.5 px-3 text-right tab-nums whitespace-nowrap ${
+                            isBest ? "font-bold text-[#487126] bg-[#ecf3e5]/60" : "text-[#35402f]"
+                          }`}
+                        >
+                          {val > 0 ? `${formatRupiah(val)}/kg` : "-"}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 tab-panel-in">
           {collectors.map((c) => {
             const pricedEntries = categories
               .map((cat) => ({ cat, harga: c.hargaSampah?.[cat.id] ?? 0 }))
@@ -216,7 +307,7 @@ export function CollectorCatalog({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={`Hubungi ${c.nama} via WhatsApp`}
-                        className="p-2 rounded-lg bg-[#ecf3e5] text-[#487126] hover:bg-[#dce9cf] min-h-[36px] min-w-[36px] flex items-center justify-center"
+                        className="p-2 rounded-lg bg-[#ecf3e5] text-[#487126] hover:bg-[#dce9cf] min-h-[40px] min-w-[40px] flex items-center justify-center"
                       >
                         <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
                       </a>
@@ -225,7 +316,7 @@ export function CollectorCatalog({
                       type="button"
                       onClick={() => openEdit(c)}
                       aria-label={`Ubah ${c.nama}`}
-                      className="p-2 rounded-lg border border-[#e1e7db] text-[#525e4c] hover:text-[#1f3318] min-h-[36px] min-w-[36px] flex items-center justify-center"
+                      className="p-2 rounded-lg border border-[#e1e7db] text-[#525e4c] hover:text-[#1f3318] min-h-[40px] min-w-[40px] flex items-center justify-center"
                     >
                       <Pencil className="w-3.5 h-3.5" aria-hidden={true} />
                     </button>
@@ -233,7 +324,7 @@ export function CollectorCatalog({
                       type="button"
                       onClick={() => onDelete(c.id, c.nama)}
                       aria-label={`Hapus ${c.nama}`}
-                      className="p-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 min-h-[36px] min-w-[36px] flex items-center justify-center"
+                      className="p-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 min-h-[40px] min-w-[40px] flex items-center justify-center"
                     >
                       <Trash2 className="w-3.5 h-3.5" aria-hidden={true} />
                     </button>

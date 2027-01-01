@@ -14,6 +14,8 @@ import {
   Wallet,
 } from "lucide-react";
 import { AccountQrCode } from "@/components/AccountQrCode";
+import { EmptyState } from "@/components/EmptyState";
+import { PriceDeltaBadge } from "@/components/PriceDeltaBadge";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { NoticeModal } from "@/components/AppModal";
@@ -180,7 +182,7 @@ export default function NasabahPage() {
 
       {/* BERANDA */}
       {tab === "beranda" && (
-        <div className="space-y-4 sm:space-y-5">
+        <div className="space-y-4 sm:space-y-5 tab-panel-in">
           {/* Greeting */}
           <div className="flex items-end justify-between gap-3">
             <div className="min-w-0">
@@ -194,16 +196,48 @@ export default function NasabahPage() {
             </span>
           </div>
 
-          {/* White Balance Card + 3 Circular Quick Actions */}
-          <section className="bg-white border border-[#e1e7db] rounded-2xl p-4 sm:p-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#525e4c]">
+          {/* White Balance Card + Leaf Watermark + Sparkline + 3 Circular Quick Actions */}
+          <section className="relative overflow-hidden spotlight-card rounded-2xl p-4 sm:p-6">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 120"
+              className="pointer-events-none absolute -right-4 -top-4 w-32 h-32 text-[#487126] opacity-[0.09]"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="4"
+              strokeLinecap="round"
+            >
+              <path d="M98 18C62 18 32 42 26 88c42-4 72-32 72-70Z" />
+              <path d="M26 88c18-20 40-40 68-66" />
+            </svg>
+            <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="space-y-1.5 min-w-0">
+                <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#35402f]">
                   <Wallet className="w-3.5 h-3.5 text-[#487126]" aria-hidden={true} />
                   <span>Saldo Tabungan Aktif</span>
                 </div>
-                <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[#171d14] tab-nums">
-                  {formatRupiah(currentUser.saldo)}
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[#171d14] tab-nums">
+                    {formatRupiah(currentUser.saldo)}
+                  </div>
+                  {(() => {
+                    if (myDeposits.length < 2) return null;
+                    const pts = myDeposits.slice(0, 6).reverse().map((d) => d.bagianNasabah);
+                    const maxP = Math.max(...pts, 1);
+                    const coords = pts
+                      .map((v, i) => `${(i / Math.max(pts.length - 1, 1)) * 64},${22 - (v / maxP) * 18}`)
+                      .join(" ");
+                    return (
+                      <svg
+                        viewBox="0 0 64 24"
+                        className="w-16 h-6 text-[#487126] shrink-0"
+                        aria-hidden="true"
+                        fill="none"
+                      >
+                        <polyline points={coords} stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    );
+                  })()}
                 </div>
                 {(() => {
                   const entries = Object.entries(currentUser.saldoByUnit ?? {});
@@ -324,7 +358,20 @@ export default function NasabahPage() {
               </span>
             </div>
             {myDeposits.length === 0 ? (
-              <p className="p-5 text-sm text-[#525e4c] text-center">Belum ada transaksi setoran.</p>
+              <EmptyState
+                icon={ReceiptText}
+                title="Belum ada setoran sampah"
+                description="Tunjukkan QR Code rekening di menu Akun saat menimbang di pos agar setoran masuk otomatis."
+                action={
+                  <button
+                    type="button"
+                    onClick={() => setTab("akun")}
+                    className="px-4 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
+                  >
+                    Lihat QR Rekening
+                  </button>
+                }
+              />
             ) : (
               <ul className="divide-y divide-[#e1e7db]">
                 {myDeposits.slice(0, 3).map((tx) => (
@@ -725,15 +772,15 @@ export default function NasabahPage() {
 
             {/* Mobile Card List (tanpa geser horizontal) */}
             <ul className="sm:hidden divide-y divide-[#e1e7db] border border-[#e1e7db] rounded-lg text-xs">
-              {carryRows.map((row) => (
+              {carryRows.map((row, idx) => (
                 <li key={row.fridayISO} className="p-3 flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="font-semibold text-[#171d14] leading-snug">{row.label}</div>
-                    <div>
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {row.hargaPerKg === null ? (
                         <span className="text-[#525e4c]">Belum ditetapkan</span>
                       ) : row.isCarryForward ? (
-                        <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-slate-200 font-medium">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-[#e1e7db] font-medium">
                           Mengikuti minggu sebelumnya
                         </span>
                       ) : (
@@ -741,6 +788,7 @@ export default function NasabahPage() {
                           Penetapan baru
                         </span>
                       )}
+                      <PriceDeltaBadge current={row.hargaPerKg} previous={idx > 0 ? carryRows[idx - 1].hargaPerKg : null} />
                     </div>
                   </div>
                   <div className="text-right shrink-0 tab-nums">
@@ -767,7 +815,7 @@ export default function NasabahPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e7db]">
-                  {carryRows.map((row) => (
+                  {carryRows.map((row, idx) => (
                     <tr key={row.fridayISO}>
                       <td className="py-2.5 px-3 font-medium text-[#171d14]">{row.label}</td>
                       <td className="py-2.5 px-3 text-right font-semibold tab-nums text-[#35402f]">
@@ -777,17 +825,20 @@ export default function NasabahPage() {
                         {row.hargaPerKg !== null ? formatRupiah(Math.round(row.hargaPerKg * 0.8)) : "-"}
                       </td>
                       <td className="py-2.5 px-3">
-                        {row.hargaPerKg === null ? (
-                          <span className="text-[#525e4c]">Belum ditetapkan</span>
-                        ) : row.isCarryForward ? (
-                          <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-slate-200 font-medium">
-                            Mengikuti minggu sebelumnya
-                          </span>
-                        ) : (
-                          <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
-                            Penetapan baru
-                          </span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {row.hargaPerKg === null ? (
+                            <span className="text-[#525e4c]">Belum ditetapkan</span>
+                          ) : row.isCarryForward ? (
+                            <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-[#e1e7db] font-medium">
+                              Mengikuti minggu sebelumnya
+                            </span>
+                          ) : (
+                            <span className="inline-flex px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
+                              Penetapan baru
+                            </span>
+                          )}
+                          <PriceDeltaBadge current={row.hargaPerKg} previous={idx > 0 ? carryRows[idx - 1].hargaPerKg : null} />
+                        </div>
                       </td>
                     </tr>
                   ))}
