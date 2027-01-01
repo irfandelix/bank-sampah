@@ -9,11 +9,11 @@ import {
   Home,
   Lock,
   Printer,
-  QrCode,
   ReceiptText,
   User,
   Wallet,
 } from "lucide-react";
+import { AccountQrCode } from "@/components/AccountQrCode";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { NoticeModal } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
@@ -824,10 +824,12 @@ export default function NasabahPage() {
               </div>
               <AccountStatusBadge status={currentUser.statusAkun} />
             </div>
-            <div className="p-4 rounded-xl bg-[#f1f5ec] border border-dashed border-[#cbd5e1] flex flex-col items-center justify-center gap-2 text-center">
-              <QrCode className="w-16 h-16 text-[#1f3318]" aria-hidden={true} />
-              <p className="text-xs font-semibold text-[#171d14]">[QR Code Rekening Placeholder]</p>
-              <p className="text-xs text-[#525e4c] tab-nums">Kode: {currentUser.noRekening}</p>
+            <div className="p-5 rounded-xl bg-[#f1f5ec] border border-[#e1e7db] flex flex-col items-center justify-center gap-2.5 text-center">
+              <AccountQrCode value={currentUser.noRekening ?? currentUser.uid} />
+              <div className="space-y-0.5">
+                <p className="text-xs font-semibold text-[#171d14]">Tunjukkan ke Petugas saat Menimbang</p>
+                <p className="text-xs text-[#525e4c] font-mono tab-nums">No. Rek: {currentUser.noRekening}</p>
+              </div>
             </div>
           </section>
         </div>

@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { History, Lock, MessageCircle, Plus, Scale, Trash2 } from "lucide-react";
+import { History, Lock, MessageCircle, Plus, QrCode, Scale, Trash2 } from "lucide-react";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { ConfirmModal, NoticeModal } from "@/components/AppModal";
+import { QrScannerModal } from "@/components/QrScannerModal";
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildWhatsAppUrl,
@@ -43,6 +44,7 @@ export default function PetugasPage() {
   const [lastSavedTx, setLastSavedTx] = useState<DepositTransaction | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [scanOpen, setScanOpen] = useState(false);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -136,6 +138,27 @@ export default function PetugasPage() {
       onTabChange={setTab}
       onLogout={async () => { await logout(); router.replace("/login"); }}
     >
+      <QrScannerModal
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onDetected={(raw) => {
+          const clean = raw.trim();
+          const match = state.users.find(
+            (u) =>
+              u.role === "nasabah" &&
+              u.statusAkun === "aktif" &&
+              (u.noRekening ?? "").toLowerCase() === clean.toLowerCase(),
+          );
+          if (match) {
+            setSearch(clean);
+            setNasabahId(match.uid);
+          } else {
+            setSearch(clean);
+            setFeedback({ ok: false, message: `Nasabah aktif dengan kode "${clean}" tidak ditemukan di unit ini.` });
+          }
+        }}
+      />
+
       <ConfirmModal
         open={confirmOpen}
         variant="warning"
@@ -199,7 +222,17 @@ export default function PetugasPage() {
           </div>
 
           <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
-            <h2 className="text-sm font-bold text-[#1f3318]">1. Pilih Nasabah Aktif</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-[#1f3318]">1. Pilih Nasabah Aktif</h2>
+              <button
+                type="button"
+                onClick={() => setScanOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#487126] text-[#487126] hover:bg-[#ecf3e5] text-xs font-semibold min-h-[38px]"
+              >
+                <QrCode className="w-3.5 h-3.5" aria-hidden={true} />
+                Scan QR
+              </button>
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="cari-nasabah" className="block text-xs font-semibold">Cari Nama / No. Rekening</label>

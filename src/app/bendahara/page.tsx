@@ -166,6 +166,9 @@ export default function BendaharaPage() {
   const [auditDateFilter, setAuditDateFilter] = useState("");
   const [auditQuery, setAuditQuery] = useState("");
   const [auditPage, setAuditPage] = useState(1);
+  const [txQuery, setTxQuery] = useState("");
+  const [txDateFilter, setTxDateFilter] = useState("");
+  const [rankMonth, setRankMonth] = useState("2026-02");
 
   // Induk multi-unit state
   const [unitFilterMode, setUnitFilterMode] = useState<"bulan" | "tahun">("bulan");
@@ -499,12 +502,40 @@ export default function BendaharaPage() {
           </section>
 
           <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#e1e7db] flex items-center justify-between">
-              <h2 className="text-sm font-bold text-[#1f3318]">Transaksi Setoran Terbaru</h2>
-              <span className="inline-flex items-center gap-1 text-xs text-[#525e4c]">
-                <Lock className="w-3 h-3" aria-hidden={true} />
-                Append-only
-              </span>
+            <div className="px-4 py-3 border-b border-[#e1e7db] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-[#1f3318]">Transaksi Setoran Terbaru</h2>
+                <span className="inline-flex items-center gap-1 text-xs text-[#525e4c]">
+                  <Lock className="w-3 h-3" aria-hidden={true} />
+                  Append-only
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  type="search"
+                  value={txQuery}
+                  onChange={(e) => setTxQuery(e.target.value)}
+                  placeholder="Cari nama / rek / jenis..."
+                  aria-label="Cari transaksi setoran"
+                  className="px-3 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px] w-full sm:w-48"
+                />
+                <input
+                  type="date"
+                  value={txDateFilter}
+                  onChange={(e) => setTxDateFilter(e.target.value)}
+                  aria-label="Filter tanggal transaksi"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px]"
+                />
+                {(txQuery || txDateFilter) && (
+                  <button
+                    type="button"
+                    onClick={() => { setTxQuery(""); setTxDateFilter(""); }}
+                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#e1e7db] text-[#525e4c] hover:bg-[#f1f5ec] min-h-[36px]"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse min-w-[680px]">
@@ -519,7 +550,29 @@ export default function BendaharaPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e1e7db]">
-                  {state.deposits.map((tx) => {
+                  {(() => {
+                    const q = txQuery.trim().toLowerCase();
+                    const filtered = state.deposits.filter((tx) => {
+                      const n = state.users.find((u) => u.uid === tx.nasabahId);
+                      const matchesDate = !txDateFilter || toISODate(new Date(tx.tanggal)) === txDateFilter;
+                      if (!matchesDate) return false;
+                      if (!q) return true;
+                      return (
+                        (n?.nama ?? "").toLowerCase().includes(q) ||
+                        (n?.noRekening ?? "").toLowerCase().includes(q) ||
+                        tx.items.some((i) => i.namaSaatTransaksi.toLowerCase().includes(q))
+                      );
+                    });
+                    if (filtered.length === 0) {
+                      return (
+                        <tr>
+                          <td colSpan={6} className="py-6 px-3 text-center text-[#525e4c]">
+                            Tidak ada transaksi yang cocok dengan filter.
+                          </td>
+                        </tr>
+                      );
+                    }
+                    return filtered.map((tx) => {
                     const n = state.users.find((u) => u.uid === tx.nasabahId);
                     const num = (v: number) => new Intl.NumberFormat("id-ID").format(Math.round(v));
                     return (
@@ -552,10 +605,75 @@ export default function BendaharaPage() {
                         </td>
                       </tr>
                     );
-                  })}
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>
+          </section>
+
+          {/* Peringkat Setoran Bulanan (khusus Bendahara & Bendahara Unit) */}
+          <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#e1e7db] flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#1f3318]">Peringkat Setoran Bulanan (Top 10 kg)</h2>
+                <p className="text-xs text-[#525e4c]">Khusus panel bendahara unit ini, berdasarkan total berat sampah.</p>
+              </div>
+              <input
+                type="month"
+                value={rankMonth}
+                onChange={(e) => setRankMonth(e.target.value)}
+                aria-label="Pilih bulan peringkat setoran"
+                className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px]"
+              />
+            </div>
+            {(() => {
+              const bucket = new Map<string, { uid: string; nama: string; noRek: string; gram: number; count: number }>();
+              for (const tx of state.deposits) {
+                if (!tx.tanggal.startsWith(rankMonth)) continue;
+                const n = state.users.find((u) => u.uid === tx.nasabahId);
+                const prev = bucket.get(tx.nasabahId) ?? {
+                  uid: tx.nasabahId,
+                  nama: n?.nama ?? "Nasabah",
+                  noRek: n?.noRekening ?? "-",
+                  gram: 0,
+                  count: 0,
+                };
+                prev.gram += tx.items.reduce((s, i) => s + i.beratGram, 0);
+                prev.count += 1;
+                bucket.set(tx.nasabahId, prev);
+              }
+              const ranked = Array.from(bucket.values()).sort((a, b) => b.gram - a.gram).slice(0, 10);
+              if (ranked.length === 0) {
+                return <p className="p-5 text-xs text-[#525e4c] text-center">Belum ada setoran di bulan {rankMonth}.</p>;
+              }
+              return (
+                <ul className="divide-y divide-[#e1e7db]">
+                  {ranked.map((r, idx) => (
+                    <li key={r.uid} className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-6 h-6 rounded-full flex items-center justify-center font-bold shrink-0 tab-nums ${
+                            idx === 0
+                              ? "bg-[#487126] text-white"
+                              : idx < 3
+                                ? "bg-[#ecf3e5] text-[#3a5c1e]"
+                                : "bg-[#f6f8f4] text-[#525e4c]"
+                          }`}
+                        >
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#171d14] truncate">{r.nama}</div>
+                          <div className="text-[#525e4c] font-mono tab-nums">{r.noRek} · {r.count}x setor</div>
+                        </div>
+                      </div>
+                      <div className="font-bold text-[#487126] tab-nums shrink-0">{formatKg(r.gram)}</div>
+                    </li>
+                  ))}
+                </ul>
+              );
+            })()}
           </section>
         </div>
       )}
@@ -731,7 +849,29 @@ export default function BendaharaPage() {
               <h1 className="text-lg font-bold text-[#1f3318]">Harga &amp; Kategori Sampah</h1>
               <p className="text-xs text-[#525e4c]">{APP_CONFIG.categoryRevisionNote}</p>
             </div>
-            <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] shrink-0" role="tablist" aria-label="Pilih tampilan harga dan kategori">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href={buildWhatsAppUrl(
+                  [
+                    `*PENGUMUMAN HARGA JUMAT*`,
+                    `${state.currentUnit?.nama ?? APP_CONFIG.unitName}`,
+                    `Tanggal: ${formatDateID(priceDate)}`,
+                    ``,
+                    ...state.categories.map(
+                      (c) => `- ${c.nama}: Acuan ${formatRupiah(c.hargaPerKg)}/kg (Terima bersih ${formatRupiah(Math.round(c.hargaPerKg * 0.8))}/kg)`,
+                    ),
+                    ``,
+                    `Mari pilah & tabung sampah Anda minggu ini.`,
+                  ].join("\n"),
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold min-h-[40px]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
+                Pengumuman WA
+              </a>
+              <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db]" role="tablist" aria-label="Pilih tampilan harga dan kategori">
               <button
                 type="button"
                 role="tab"
@@ -754,6 +894,7 @@ export default function BendaharaPage() {
               >
                 Daftar Kategori ({state.categories.length})
               </button>
+              </div>
             </div>
           </div>
 
