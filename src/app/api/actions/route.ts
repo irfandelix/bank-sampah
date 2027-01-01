@@ -5,6 +5,7 @@ import { APP_CONFIG } from "@/lib/config";
 import { buildMergeKey } from "@/lib/excel-nasabah";
 import { getAdminAuth, getAdminDb, toInternalAuthEmail } from "@/lib/firebase-admin";
 import { calculateDepositTotals, getFridayOfWeek, toISODate } from "@/lib/pricing";
+import { sendPushToUnitRole, sendPushToUser } from "@/lib/push-server";
 import type { AccountStatus, CashEntry, DepositTransaction, NasabahType, Role, UnitInfo, UserAccount, WasteCategory } from "@/lib/types";
 
 function randPin(): string {
@@ -649,6 +650,11 @@ export async function POST(req: NextRequest) {
         savedTx.txData.id,
         `Setoran ${savedTx.nasabahNama}: kotor Rp ${savedTx.txData.totalKotor}, nasabah Rp ${savedTx.txData.bagianNasabah}, pengelola Rp ${savedTx.txData.bagianPengelola}`,
       );
+      void sendPushToUser(nasabahId, {
+        title: "Setoran Sampah Tercatat",
+        body: `Tabungan Anda bertambah Rp ${savedTx.txData.bagianNasabah.toLocaleString("id-ID")}.`,
+        url: "/nasabah",
+      });
       return jsonNoStore({ ok: true, message: "Setoran tersimpan dan terkunci", tx: savedTx.txData });
     }
 
@@ -671,6 +677,11 @@ export async function POST(req: NextRequest) {
         diajukanPada: now,
       });
       await appendAuditServer(user, "ajukan_tarik_tunai", wdRef.id, `${user.nama} mengajukan tarik tunai penuh Rp ${user.saldo}`);
+      void sendPushToUnitRole(unitId, "bendahara", {
+        title: "Pengajuan Tarik Tunai Baru",
+        body: `${user.nama} mengajukan tarik tunai penuh Rp ${user.saldo.toLocaleString("id-ID")}.`,
+        url: "/bendahara",
+      });
       return jsonNoStore({ ok: true, message: "Pengajuan terkirim ke bendahara. Saldo menjadi Rp 0 setelah disetujui." });
     }
 
@@ -690,9 +701,14 @@ export async function POST(req: NextRequest) {
         for (const k of Object.keys(n.saldoByUnit ?? { [n.unitId]: n.saldo })) zeroMap[k] = 0;
         t.update(wdRef, { nominal: n.saldo, status: "disetujui", diprosesOleh: user.uid, diprosesPada: now });
         t.update(nRef, { saldo: 0, saldoByUnit: zeroMap });
-        return { nama: n.nama, nominal: n.saldo };
+        return { nama: n.nama, nominal: n.saldo, nasabahId };
       });
       await appendAuditServer(user, "setujui_tarik_tunai", withdrawalId, `Tarik tunai penuh ${result.nama} disetujui: Rp ${result.nominal} (saldo menjadi Rp 0)`);
+      void sendPushToUser(result.nasabahId, {
+        title: "Tarik Tunai Disetujui",
+        body: `Penarikan penuh Rp ${result.nominal.toLocaleString("id-ID")} disetujui. Saldo sekarang Rp 0.`,
+        url: "/nasabah",
+      });
       return jsonNoStore({ ok: true, message: `Tarik tunai ${result.nama} disetujui. Saldo sekarang Rp 0.` });
     }
 
@@ -712,6 +728,14 @@ export async function POST(req: NextRequest) {
         diprosesPada: now,
       });
       await appendAuditServer(user, "tolak_tarik_tunai", withdrawalId, `Pengajuan tarik tunai ditolak: ${alasan || "-"}`);
+      const targetUid = String(wSnap.data()?.nasabahId ?? "");
+      if (targetUid) {
+        void sendPushToUser(targetUid, {
+          title: "Pengajuan Tarik Tunai Ditolak",
+          body: alasan ? `Alasan: ${alasan}` : "Silakan hubungi bendahara unit untuk informasi lanjut.",
+          url: "/nasabah",
+        });
+      }
       return jsonNoStore({ ok: true, message: "Pengajuan ditolak" });
     }
 

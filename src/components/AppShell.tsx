@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { LogOut, MoreHorizontal, RotateCcw, X } from "lucide-react";
+import { PushToggleButton } from "@/components/PushToggleButton";
 import { APP_CONFIG } from "@/lib/config";
 import type { UserAccount } from "@/lib/types";
 
@@ -97,6 +98,7 @@ export function AppShell({
               {user.role === "nasabah" ? `Rek: ${user.noRekening}` : `@${user.username}`}
             </div>
           </div>
+          <PushToggleButton />
           {onResetDemo && (
             <button
               type="button"
@@ -131,15 +133,18 @@ export function AppShell({
             <div className="text-xs text-[#525e4c] truncate">{subtitle}</div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onLogout}
-          aria-label="Keluar dari akun"
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#9a3412] border border-rose-200 hover:bg-rose-50 min-h-[44px]"
-        >
-          <LogOut className="w-4 h-4" aria-hidden={true} />
-          <span>Keluar</span>
-        </button>
+        <div className="flex items-center gap-1.5 shrink-0">
+          <PushToggleButton compact />
+          <button
+            type="button"
+            onClick={onLogout}
+            aria-label="Keluar dari akun"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#9a3412] border border-rose-200 hover:bg-rose-50 min-h-[44px]"
+          >
+            <LogOut className="w-4 h-4" aria-hidden={true} />
+            <span>Keluar</span>
+          </button>
+        </div>
       </header>
 
       {/* Main Content */}
