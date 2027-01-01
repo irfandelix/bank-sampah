@@ -35,15 +35,20 @@ export async function GET() {
     .sort((a, b) => a.berlakuMulai.localeCompare(b.berlakuMulai));
 
   if (sessionUser.role === "nasabah") {
-    const [depSnap, wdSnap, adjSnap] = await Promise.all([
-      db.collection("transaksi_setor").where("unitId", "==", unitId).where("nasabahId", "==", sessionUser.uid).get(),
-      db.collection("tarik_tunai").where("unitId", "==", unitId).where("nasabahId", "==", sessionUser.uid).get(),
-      db.collection("jurnal_penyesuaian").where("unitId", "==", unitId).where("nasabahId", "==", sessionUser.uid).get(),
+    const [depSnap, wdSnap, adjSnap, allUnitsSnap] = await Promise.all([
+      db.collection("transaksi_setor").where("nasabahId", "==", sessionUser.uid).get(),
+      db.collection("tarik_tunai").where("nasabahId", "==", sessionUser.uid).get(),
+      db.collection("jurnal_penyesuaian").where("nasabahId", "==", sessionUser.uid).get(),
+      db.collection("units").get(),
     ]);
 
     const state: BankSampahState = {
       currentUserId: sessionUser.uid,
       currentUnit,
+      units: allUnitsSnap.docs.map((d) => {
+        const u = d.data() as UnitInfo;
+        return { id: d.id, unitCode: u.unitCode, nama: u.nama, isInduk: u.isInduk, status: u.status, createdAt: u.createdAt };
+      }),
       users: [sanitizeUser(sessionUser)],
       categories,
       priceHistory,

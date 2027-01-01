@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { formatUnitCode, generateAccountNumber, nextAccountSequence } from "./account-number";
 import { APP_CONFIG } from "./config";
+import { buildMergeKey } from "./excel-nasabah";
 import { calculateDepositTotals, getFridayOfWeek, toISODate } from "./pricing";
 import { INITIAL_STATE } from "./seed";
 import type {
@@ -46,7 +47,7 @@ type CreatedNasabah = {
   nama: string;
   noRekening: string;
   tempPassword: string;
-  tipeNasabah: NasabahType;
+  unitDaftar: string;
   noHp?: string;
 };
 
@@ -81,8 +82,8 @@ interface StoreContextValue {
   updateAccountStatus: (uid: string, status: AccountStatus, alasan: string) => Promise<ActionResult>;
   resetUserPassword: (uid: string) => Promise<ActionResult>;
   importNasabahBatch: (
-    rows: { nama: string; tipeNasabah?: NasabahType; noHp?: string }[],
-  ) => Promise<ActionResult & { created: CreatedNasabah[] }>;
+    rows: { nama: string; noHp?: string; unitDaftar?: string }[],
+  ) => Promise<ActionResult & { created: CreatedNasabah[]; merged?: number }>;
   updateCategoryPrice: (sampahId: string, newPrice: number, tanggalISO: string, catatan: string) => Promise<ActionResult>;
   addCategory: (nama: string, hargaPerKg: number) => Promise<ActionResult>;
   renameCategory: (sampahId: string, newName: string) => Promise<ActionResult>;
@@ -533,45 +534,66 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   };
 
   const importNasabahBatch: StoreContextValue["importNasabahBatch"] = async (rows) => {
-    if (isLiveFirebase) return postAction<ActionResult & { created: CreatedNasabah[] }>("import_nasabah_batch", { rows });
+    if (isLiveFirebase) return postAction<ActionResult & { created: CreatedNasabah[]; merged?: number }>("import_nasabah_batch", { rows });
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak", created: [] };
     const now = new Date().toISOString();
     const uCode = currentUser.unitCode ?? "01";
     let seq = nextAccountSequence(state.users.map((u) => u.noRekening), uCode);
+    const mergeKeys = new Map<string, UserAccount>();
+    for (const u of state.users.filter((x) => x.role === "nasabah")) {
+      const k = buildMergeKey(u.nama, u.noHp);
+      if (k) mergeKeys.set(k, u);
+    }
     const existingNames = new Set(state.users.filter((u) => u.role === "nasabah").map((u) => u.nama.toLowerCase()));
     const newUsers: UserAccount[] = [];
     const created: CreatedNasabah[] = [];
+    let merged = 0;
     for (const raw of rows) {
       const cleanName = raw.nama.trim();
-      if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
+      if (!cleanName) continue;
+      const noHp = raw.noHp?.trim() || undefined;
+      const unitDaftar = raw.unitDaftar?.trim() || APP_CONFIG.unitName;
+      const key = buildMergeKey(cleanName, noHp);
+      if (key && mergeKeys.has(key)) {
+        merged += 1;
+        continue;
+      }
+      if (!key && existingNames.has(cleanName.toLowerCase())) continue;
       existingNames.add(cleanName.toLowerCase());
       const noRekening = generateAccountNumber(uCode, seq++);
       const tempPassword = String(Math.floor(100000 + Math.random() * 900000));
-      const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
-      newUsers.push({
+      const acc: UserAccount = {
         uid: newId("u"),
         unitId: APP_CONFIG.unitId,
+        unitIds: [APP_CONFIG.unitId],
         nama: cleanName,
         role: "nasabah",
-        tipeNasabah,
         noRekening,
-        noHp: raw.noHp?.trim() || undefined,
+        noHp,
         passwordDemo: tempPassword,
         saldo: 0,
+        saldoByUnit: { [APP_CONFIG.unitId]: 0 },
         statusAkun: "aktif",
         mustChangePassword: true,
         createdAt: now,
         statusUpdatedAt: now,
-      });
-      created.push({ nama: cleanName, noRekening, tempPassword, tipeNasabah, noHp: raw.noHp?.trim() || undefined });
+      };
+      newUsers.push(acc);
+      if (key) mergeKeys.set(key, acc);
+      created.push({ nama: cleanName, noRekening, tempPassword, unitDaftar, noHp });
     }
-    if (newUsers.length === 0) return { ok: false, message: "Tidak ada data baru valid", created: [] };
+    if (newUsers.length === 0 && merged === 0) return { ok: false, message: "Tidak ada data baru valid", created: [], merged: 0 };
     setState((prev) => ({
       ...prev,
       users: [...prev.users, ...newUsers],
-      auditLogs: addAudit(prev, "import_nasabah", "batch-csv", `Import massal CSV: ${newUsers.length} akun nasabah baru`),
+      auditLogs: addAudit(prev, "import_nasabah", "batch-excel", `Import massal Excel: ${newUsers.length} akun baru, ${merged} digabung`),
     }));
-    return { ok: true, message: `${newUsers.length} nasabah berhasil diimpor.`, created };
+    return {
+      ok: true,
+      message: `${newUsers.length} nasabah baru dibuat${merged > 0 ? `, ${merged} digabung ke akun terpusat` : ""}.`,
+      created,
+      merged,
+    };
   };
 
   const updateCategoryPrice: StoreContextValue["updateCategoryPrice"] = async (sampahId, newPrice, tanggalISO, catatan) => {

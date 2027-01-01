@@ -190,7 +190,7 @@ export default function BendaharaPage() {
   const [recapFriday, setRecapFriday] = useState("2026-02-20");
   const [yearlyYear, setYearlyYear] = useState("2026");
   const [yearlyMetric, setYearlyMetric] = useState<"berat" | "tabungan" | "penjualan">("berat");
-  const [importedCreds, setImportedCreds] = useState<{ nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[]>([]);
+  const [importedCreds, setImportedCreds] = useState<{ nama: string; noRekening: string; tempPassword: string; unitDaftar: string; noHp?: string }[]>([]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -1613,7 +1613,7 @@ export default function BendaharaPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-[#1f3318]">Import Massal Nasabah (Excel)</h2>
-                <p className="text-xs text-[#525e4c]">Format kolom wajib persis 3 kolom: <span className="font-mono">nama</span>, <span className="font-mono">tipe</span>, <span className="font-mono">no_hp</span>. File otomatis ditolak jika kolom ditambah/diubah.</p>
+                <p className="text-xs text-[#525e4c]">Format kolom wajib persis 3 kolom: <span className="font-mono">nama</span>, <span className="font-mono">no_hp</span>, <span className="font-mono">unit_daftar</span>. Nama &amp; No. HP yang sama otomatis digabung lintas unit.</p>
               </div>
               <button
                 type="button"
@@ -1653,8 +1653,8 @@ export default function BendaharaPage() {
                   type="button"
                   onClick={() =>
                     downloadCsv("kredensial-nasabah-baru.csv", [
-                      ["nama", "no_rekening", "password_awal", "tipe", "no_hp"],
-                      ...importedCreds.map((c) => [c.nama, c.noRekening, c.tempPassword, c.tipeNasabah, c.noHp ?? ""]),
+                      ["nama", "no_rekening", "password_awal", "unit_daftar", "no_hp"],
+                      ...importedCreds.map((c) => [c.nama, c.noRekening, c.tempPassword, c.unitDaftar, c.noHp ?? ""]),
                     ])
                   }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[34px]"

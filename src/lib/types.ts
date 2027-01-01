@@ -38,6 +38,7 @@ export interface UnitRecapRow {
 export interface UserAccount {
   uid: string;
   unitId: string;
+  unitIds?: string[]; // Semua unit tempat nasabah terhubung (jika digabung lintas unit)
   unitCode?: string;
   isInduk?: boolean;
   nama: string;
@@ -47,7 +48,8 @@ export interface UserAccount {
   username?: string;
   noHp?: string;
   passwordDemo: string; // Khusus prototype mock; di produksi wajib Firebase Auth + hash
-  saldo: number; // Integer Rupiah (bagian 80% nasabah)
+  saldo: number; // Total gabungan Rupiah (bagian 80% nasabah)
+  saldoByUnit?: Record<string, number>; // Rincian kontribusi saldo per unitId
   statusAkun: AccountStatus;
   statusAlasan?: string;
   mustChangePassword: boolean;

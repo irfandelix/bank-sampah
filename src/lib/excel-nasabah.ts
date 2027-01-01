@@ -1,17 +1,36 @@
 import * as XLSX from "xlsx";
-import type { NasabahType } from "./types";
 
-export const EXPECTED_NASABAH_HEADERS = ["nama", "tipe", "no_hp"] as const;
+export const EXPECTED_NASABAH_HEADERS = ["nama", "no_hp", "unit_daftar"] as const;
 
 export interface ParsedNasabahRow {
   nama: string;
-  tipeNasabah: NasabahType;
   noHp?: string;
+  unitDaftar?: string;
 }
 
 export type NasabahParseResult =
   | { ok: true; rows: ParsedNasabahRow[] }
   | { ok: false; message: string };
+
+export function normalizeName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+export function normalizePhone(raw?: string): string {
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("62")) return "0" + digits.slice(2);
+  if (digits.startsWith("8")) return "0" + digits;
+  return digits;
+}
+
+export function buildMergeKey(nama: string, noHp?: string): string | null {
+  const n = normalizeName(nama);
+  const p = normalizePhone(noHp);
+  if (!n || !p) return null;
+  return `${n}|${p}`;
+}
 
 export function validateNasabahMatrix(rawRows: unknown[][]): NasabahParseResult {
   if (!rawRows || rawRows.length === 0) {
@@ -19,8 +38,6 @@ export function validateNasabahMatrix(rawRows: unknown[][]): NasabahParseResult 
   }
 
   const headerRaw = (rawRows[0] ?? []).map((cell) => String(cell ?? "").trim());
-  // Trim trailing completely empty header cells? No: reject ANY extra non-empty header cell,
-  // and check exact length after trimming trailing blanks that Excel sometimes leaves.
   while (headerRaw.length > 0 && headerRaw[headerRaw.length - 1] === "") {
     headerRaw.pop();
   }
@@ -34,43 +51,34 @@ export function validateNasabahMatrix(rawRows: unknown[][]): NasabahParseResult 
     const found = headerRaw.length > 0 ? headerRaw.join(", ") : "(kosong)";
     return {
       ok: false,
-      message: `Format kolom tidak sesuai. Wajib persis 3 kolom berurutan: nama, tipe, no_hp (tanpa menambah/mengubah/menghapus kolom). Ditemukan: ${found}`,
+      message: `Format kolom tidak sesuai. Wajib persis 3 kolom berurutan: nama, no_hp, unit_daftar (tanpa menambah/mengubah/menghapus kolom). Ditemukan: ${found}`,
     };
   }
 
   const parsed: ParsedNasabahRow[] = [];
   for (let r = 1; r < rawRows.length; r++) {
     const row = (rawRows[r] ?? []).map((cell) => String(cell ?? "").trim());
-    const isAllEmpty = row.every((c) => c === "");
-    if (isAllEmpty) continue;
+    if (row.every((c) => c === "")) continue;
 
-    // Tolak jika ada data di kolom ke-4 dst.
-    const extraNonEmpty = row.slice(3).some((c) => c !== "");
-    if (extraNonEmpty) {
+    if (row.slice(3).some((c) => c !== "")) {
       return {
         ok: false,
-        message: `Baris ${r + 1} memiliki data di kolom tambahan (di luar nama, tipe, no_hp). Hapus kolom tambahan lalu upload ulang.`,
+        message: `Baris ${r + 1} memiliki data di kolom tambahan (di luar nama, no_hp, unit_daftar). Hapus kolom tambahan lalu upload ulang.`,
       };
     }
 
     const nama = row[0] ?? "";
-    const tipeRaw = (row[1] ?? "").toLowerCase();
-    const noHpRaw = row[2] ?? "";
+    const noHp = row[1] ?? "";
+    const unitDaftar = row[2] ?? "";
 
     if (!nama) {
       return { ok: false, message: `Baris ${r + 1}: kolom "nama" wajib diisi.` };
     }
-    if (tipeRaw !== "" && tipeRaw !== "perorangan" && tipeRaw !== "unit") {
-      return {
-        ok: false,
-        message: `Baris ${r + 1}: kolom "tipe" harus berisi "perorangan", "unit", atau dikosongkan. Ditemukan: "${row[1]}".`,
-      };
-    }
 
     parsed.push({
       nama,
-      tipeNasabah: tipeRaw === "unit" ? "unit" : "perorangan",
-      noHp: noHpRaw || undefined,
+      noHp: noHp || undefined,
+      unitDaftar: unitDaftar || undefined,
     });
   }
 
@@ -82,15 +90,14 @@ export function validateNasabahMatrix(rawRows: unknown[][]): NasabahParseResult 
 
 export function downloadNasabahTemplateExcel(): void {
   const data = [
-    ["nama", "tipe", "no_hp"],
-    ["Contoh Nama Pegawai", "perorangan", "081234567890"],
-    ["Unit Contoh", "unit", ""],
+    ["nama", "no_hp", "unit_daftar"],
+    ["Contoh Nama Pegawai", "081234567890", "DLH Sragen"],
+    ["Unit Contoh", "", "BS Masaran"],
   ];
   const ws = XLSX.utils.aoa_to_sheet(data);
-  ws["!cols"] = [{ wch: 28 }, { wch: 16 }, { wch: 18 }];
-  // Format kolom no_hp sebagai teks agar angka 0 di depan tidak hilang di Excel
+  ws["!cols"] = [{ wch: 28 }, { wch: 18 }, { wch: 22 }];
   for (let r = 1; r < data.length; r++) {
-    const addr = XLSX.utils.encode_cell({ r, c: 2 });
+    const addr = XLSX.utils.encode_cell({ r, c: 1 });
     if (ws[addr]) ws[addr].t = "s";
   }
   const wb = XLSX.utils.book_new();

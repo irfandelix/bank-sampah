@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { appendAuditServer, forbidden, getSessionUser, jsonNoStore, unauthorized } from "@/lib/auth-session";
 import { formatUnitCode, generateAccountNumber } from "@/lib/account-number";
 import { APP_CONFIG } from "@/lib/config";
+import { buildMergeKey } from "@/lib/excel-nasabah";
 import { getAdminAuth, getAdminDb, toInternalAuthEmail } from "@/lib/firebase-admin";
 import { calculateDepositTotals, getFridayOfWeek, toISODate } from "@/lib/pricing";
 import type { AccountStatus, CashEntry, DepositTransaction, NasabahType, Role, UnitInfo, UserAccount, WasteCategory } from "@/lib/types";
@@ -277,67 +278,137 @@ export async function POST(req: NextRequest) {
       return jsonNoStore({ ok: true, message: `Akun ${role} dibuat`, accountNumber: loginId, tempPassword });
     }
 
-    // 2. IMPORT NASABAH BATCH CSV (bendahara)
+    // 2. IMPORT NASABAH BATCH EXCEL (bendahara, auto-merge lintas unit by nama + no_hp)
     if (action === "import_nasabah_batch") {
       if (user.role !== "bendahara") return forbidden();
-      const rows = Array.isArray(payload.rows) ? (payload.rows as { nama?: string; tipeNasabah?: NasabahType; noHp?: string }[]) : [];
-      const existingSnap = await db.collection("users").where("unitId", "==", unitId).where("role", "==", "nasabah").get();
-      const existingNames = new Set(existingSnap.docs.map((d) => String(d.data().nama ?? "").toLowerCase()));
-      const created: { nama: string; noRekening: string; tempPassword: string; tipeNasabah: NasabahType; noHp?: string }[] = [];
+      const rows = Array.isArray(payload.rows)
+        ? (payload.rows as { nama?: string; noHp?: string; unitDaftar?: string }[])
+        : [];
+
+      const [unitsSnap, allNasabahSnap] = await Promise.all([
+        db.collection("units").get(),
+        db.collection("users").where("role", "==", "nasabah").get(),
+      ]);
+      const allUnits = unitsSnap.docs.map((d) => ({ ...(d.data() as UnitInfo), id: d.id }));
+      const resolveUnit = (label?: string): { id: string; code: string; nama: string } => {
+        const clean = String(label ?? "").trim().toLowerCase();
+        if (clean) {
+          const hit = allUnits.find(
+            (u) =>
+              u.id.toLowerCase() === clean ||
+              u.unitCode.toLowerCase() === clean ||
+              u.nama.toLowerCase() === clean ||
+              u.nama.toLowerCase().includes(clean),
+          );
+          if (hit) return { id: hit.id, code: hit.unitCode, nama: hit.nama };
+        }
+        const own = allUnits.find((u) => u.id === unitId);
+        return { id: unitId, code: own?.unitCode ?? unitCode, nama: own?.nama ?? APP_CONFIG.unitName };
+      };
+
+      const mergeMap = new Map<string, UserAccount>();
+      for (const d of allNasabahSnap.docs) {
+        const data = d.data() as UserAccount;
+        const key = buildMergeKey(data.nama ?? "", data.noHp);
+        if (key && !mergeMap.has(key)) mergeMap.set(key, { ...data, uid: d.id });
+      }
+      const sameUnitNames = new Set(
+        allNasabahSnap.docs
+          .map((d) => d.data() as UserAccount)
+          .filter((u) => u.unitId === unitId)
+          .map((u) => String(u.nama ?? "").trim().toLowerCase()),
+      );
+
+      const created: { nama: string; noRekening: string; tempPassword: string; unitDaftar: string; noHp?: string }[] = [];
+      let mergedCount = 0;
 
       for (const raw of rows) {
         const cleanName = String(raw.nama ?? "").trim();
-        if (!cleanName || existingNames.has(cleanName.toLowerCase())) continue;
-        existingNames.add(cleanName.toLowerCase());
+        if (!cleanName) continue;
+        const noHp = String(raw.noHp ?? "").trim() || undefined;
+        const target = resolveUnit(raw.unitDaftar);
+        if (!user.isInduk && target.id !== unitId) {
+          target.id = unitId;
+          target.code = unitCode;
+        }
 
-        const counterRef = db.collection("counters").doc(`rekening-${unitCode}`);
+        const key = buildMergeKey(cleanName, noHp);
+        if (key && mergeMap.has(key)) {
+          const existing = mergeMap.get(key)!;
+          const nextUnitIds = Array.from(new Set([...(existing.unitIds ?? [existing.unitId]), target.id]));
+          if (!existing.unitIds?.includes(target.id) && existing.unitId !== target.id) {
+            await db.collection("users").doc(existing.uid).update({
+              unitIds: nextUnitIds,
+              statusUpdatedAt: now,
+            });
+            existing.unitIds = nextUnitIds;
+            mergedCount += 1;
+          }
+          continue;
+        }
+
+        if (!key && sameUnitNames.has(cleanName.toLowerCase())) continue;
+        if (!key) sameUnitNames.add(cleanName.toLowerCase());
+
+        const counterRef = db.collection("counters").doc(`rekening-${target.code}`);
         const seq = await db.runTransaction(async (tx) => {
           const snap = await tx.get(counterRef);
           const next = (snap.exists ? Number(snap.data()?.lastSeq || 0) : 0) + 1;
           tx.set(counterRef, { lastSeq: next }, { merge: true });
           return next;
         });
-        const noRekening = generateAccountNumber(unitCode, seq);
+        const noRekening = generateAccountNumber(target.code, seq);
         const tempPassword = randPin();
-        const tipeNasabah: NasabahType = raw.tipeNasabah === "unit" ? "unit" : "perorangan";
-        const noHp = String(raw.noHp ?? "").trim() || undefined;
 
         const authRecord = await auth.createUser({
           email: toInternalAuthEmail(noRekening),
           password: tempPassword,
           displayName: cleanName,
         });
-        const batch = db.batch();
-        batch.set(db.collection("users").doc(authRecord.uid), {
+        const newUser: Record<string, unknown> = {
           uid: authRecord.uid,
-          unitId,
-          unitCode,
+          unitId: target.id,
+          unitIds: [target.id],
+          unitCode: target.code,
           isInduk: false,
           nama: cleanName,
           role: "nasabah",
-          tipeNasabah,
           noRekening,
           ...(noHp ? { noHp } : {}),
           saldo: 0,
+          saldoByUnit: { [target.id]: 0 },
           statusAkun: "aktif",
           mustChangePassword: true,
           createdAt: now,
           statusUpdatedAt: now,
-        });
+        };
+        const batch = db.batch();
+        batch.set(db.collection("users").doc(authRecord.uid), newUser);
         batch.set(db.collection("auth_aliases").doc(noRekening.toLowerCase()), {
           uid: authRecord.uid,
           role: "nasabah",
           statusAkun: "aktif",
         });
         await batch.commit();
-        created.push({ nama: cleanName, noRekening, tempPassword, tipeNasabah, noHp });
+        if (key) mergeMap.set(key, newUser as unknown as UserAccount);
+        created.push({ nama: cleanName, noRekening, tempPassword, unitDaftar: target.nama, noHp });
       }
 
-      if (created.length === 0) {
-        return jsonNoStore({ ok: false, message: "Tidak ada data nasabah baru yang valid untuk diimpor.", created: [] }, 400);
+      if (created.length === 0 && mergedCount === 0) {
+        return jsonNoStore({ ok: false, message: "Tidak ada data nasabah baru atau penggabungan yang perlu diproses.", created: [], merged: 0 }, 400);
       }
-      await appendAuditServer(user, "import_nasabah", "batch-csv", `Import massal CSV: ${created.length} akun nasabah baru`);
-      return jsonNoStore({ ok: true, message: `${created.length} nasabah berhasil diimpor.`, created });
+      await appendAuditServer(
+        user,
+        "import_nasabah",
+        "batch-excel",
+        `Import massal Excel: ${created.length} akun baru, ${mergedCount} digabung lintas unit`,
+      );
+      return jsonNoStore({
+        ok: true,
+        message: `${created.length} nasabah baru dibuat${mergedCount > 0 ? `, ${mergedCount} digabung ke akun terpusat` : ""}.`,
+        created,
+        merged: mergedCount,
+      });
     }
 
     // 3. UPDATE ACCOUNT STATUS (bendahara)
@@ -530,7 +601,14 @@ export async function POST(req: NextRequest) {
         const nSnap = await t.get(nasabahRef);
         if (!nSnap.exists) throw new Error("NOT_FOUND");
         const n = nSnap.data() as UserAccount;
-        if (n.role !== "nasabah" || n.statusAkun !== "aktif" || n.unitId !== unitId) throw new Error("INACTIVE");
+        if (n.role !== "nasabah" || n.statusAkun !== "aktif") throw new Error("INACTIVE");
+        const allowedUnits = n.unitIds ?? [n.unitId];
+        if (!allowedUnits.includes(unitId)) throw new Error("INACTIVE");
+
+        const prevSaldoByUnit: Record<string, number> = n.saldoByUnit
+          ? { ...n.saldoByUnit }
+          : { [n.unitId]: n.saldo };
+        prevSaldoByUnit[unitId] = (prevSaldoByUnit[unitId] ?? 0) + calc.bagianNasabah;
 
         const txData: DepositTransaction = {
           id: txRef.id,
@@ -547,7 +625,11 @@ export async function POST(req: NextRequest) {
         };
 
         t.set(txRef, txData);
-        t.update(nasabahRef, { saldo: n.saldo + txData.bagianNasabah });
+        t.update(nasabahRef, {
+          saldo: n.saldo + txData.bagianNasabah,
+          saldoByUnit: prevSaldoByUnit,
+          unitIds: Array.from(new Set([...allowedUnits, unitId])),
+        });
         t.set(kasRef, {
           id: kasRef.id,
           unitId,
@@ -604,8 +686,10 @@ export async function POST(req: NextRequest) {
         const nSnap = await t.get(nRef);
         if (!nSnap.exists) throw new Error("NOT_FOUND");
         const n = nSnap.data() as UserAccount;
+        const zeroMap: Record<string, number> = {};
+        for (const k of Object.keys(n.saldoByUnit ?? { [n.unitId]: n.saldo })) zeroMap[k] = 0;
         t.update(wdRef, { nominal: n.saldo, status: "disetujui", diprosesOleh: user.uid, diprosesPada: now });
-        t.update(nRef, { saldo: 0 });
+        t.update(nRef, { saldo: 0, saldoByUnit: zeroMap });
         return { nama: n.nama, nominal: n.saldo };
       });
       await appendAuditServer(user, "setujui_tarik_tunai", withdrawalId, `Tarik tunai penuh ${result.nama} disetujui: Rp ${result.nominal} (saldo menjadi Rp 0)`);
@@ -654,7 +738,9 @@ export async function POST(req: NextRequest) {
           diprosesOleh: user.uid,
           diprosesPada: now,
         });
-        t.update(nRef, { saldo: 0 });
+        const zeroMap: Record<string, number> = {};
+        for (const k of Object.keys(n.saldoByUnit ?? { [n.unitId]: n.saldo })) zeroMap[k] = 0;
+        t.update(nRef, { saldo: 0, saldoByUnit: zeroMap });
         return { nama: n.nama, nominal: n.saldo };
       });
       await appendAuditServer(user, "tarik_tunai_langsung", wdRef.id, `Tarik tunai langsung ${result.nama}: Rp ${result.nominal} (saldo menjadi Rp 0)`);

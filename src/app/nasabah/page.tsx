@@ -205,9 +205,29 @@ export default function NasabahPage() {
                 <div className="text-3xl sm:text-4xl font-bold tracking-tight text-[#171d14] tab-nums">
                   {formatRupiah(currentUser.saldo)}
                 </div>
-                <p className="text-xs text-[#525e4c]">
-                  Tipe akun: {currentUser.tipeNasabah === "unit" ? "Unit / Bidang" : "Perorangan"}
-                </p>
+                {(() => {
+                  const entries = Object.entries(currentUser.saldoByUnit ?? {});
+                  if (entries.length <= 1) {
+                    return (
+                      <p className="text-xs text-[#525e4c]">
+                        Unit terdaftar: {state.currentUnit?.nama ?? APP_CONFIG.unitName}
+                      </p>
+                    );
+                  }
+                  return (
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#525e4c] pt-1">
+                      {entries.map(([uId, amount]) => {
+                        const uName = state.units?.find((u) => u.id === uId)?.nama ?? uId;
+                        return (
+                          <span key={uId} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#f1f5ec] border border-[#e1e7db] tab-nums">
+                            <span>{uName}:</span>
+                            <strong className="text-[#1f3318]">{formatRupiah(amount)}</strong>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </div>
 
               <div className="flex items-center gap-4 sm:gap-5 no-print">
