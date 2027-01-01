@@ -6,6 +6,7 @@ import { History, Lock, MessageCircle, Plus, QrCode, Scale, Trash2 } from "lucid
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { ConfirmModal, NoticeModal } from "@/components/AppModal";
 import { QrScannerModal } from "@/components/QrScannerModal";
+import { ThemedSelect } from "@/components/ThemedSelect";
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildWhatsAppUrl,
@@ -247,20 +248,17 @@ export default function PetugasPage() {
               </div>
               <div className="space-y-1">
                 <label htmlFor="pilih-nasabah" className="block text-xs font-semibold">Nasabah</label>
-                <select
+                <ThemedSelect
                   id="pilih-nasabah"
                   value={nasabahId}
-                  onChange={(e) => setNasabahId(e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
+                  onChange={(val) => setNasabahId(val)}
+                  placeholder="-- Pilih nasabah aktif --"
                   required
-                >
-                  <option value="">-- Pilih nasabah aktif --</option>
-                  {activeNasabah.map((n) => (
-                    <option key={n.uid} value={n.uid}>
-                      {n.noRekening} · {n.nama}
-                    </option>
-                  ))}
-                </select>
+                  options={activeNasabah.map((n) => ({
+                    value: n.uid,
+                    label: `${n.noRekening} · ${n.nama}`,
+                  }))}
+                />
               </div>
             </div>
           </section>
@@ -289,22 +287,19 @@ export default function PetugasPage() {
                       <label htmlFor={`cat-${row.rowId}`} className="block text-xs font-semibold text-[#525e4c]">
                         Jenis Sampah #{idx + 1}
                       </label>
-                      <select
+                      <ThemedSelect
                         id={`cat-${row.rowId}`}
                         value={row.sampahId}
-                        onChange={(e) =>
+                        onChange={(val) =>
                           setRows((prev) =>
-                            prev.map((r) => (r.rowId === row.rowId ? { ...r, sampahId: e.target.value } : r)),
+                            prev.map((r) => (r.rowId === row.rowId ? { ...r, sampahId: val } : r)),
                           )
                         }
-                        className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                      >
-                        {state.categories.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.nama} ({formatRupiah(c.hargaPerKg)}/kg)
-                          </option>
-                        ))}
-                      </select>
+                        options={state.categories.map((c) => ({
+                          value: c.id,
+                          label: `${c.nama} (${formatRupiah(c.hargaPerKg)}/kg)`,
+                        }))}
+                      />
                     </div>
                     <div className="sm:col-span-3 space-y-1">
                       <label htmlFor={`kg-${row.rowId}`} className="block text-xs font-semibold text-[#525e4c]">

@@ -22,6 +22,7 @@ import { AppShell, type NavItem } from "@/components/AppShell";
 import { ConfirmModal, NoticeModal, type ModalVariant } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
 import { MonthPicker } from "@/components/MonthPicker";
+import { ThemedSelect } from "@/components/ThemedSelect";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
 import { APP_CONFIG } from "@/lib/config";
@@ -780,20 +781,17 @@ export default function BendaharaPage() {
             >
               <div className="space-y-1">
                 <label htmlFor="wd-direct" className="block text-xs font-semibold">Nasabah bersaldo &gt; 0</label>
-                <select
+                <ThemedSelect
                   id="wd-direct"
                   value={wdNasabahId}
-                  onChange={(e) => setWdNasabahId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
+                  onChange={setWdNasabahId}
+                  placeholder="-- Pilih nasabah --"
                   required
-                >
-                  <option value="">-- Pilih nasabah --</option>
-                  {nasabahList.filter((n) => n.saldo > 0).map((n) => (
-                    <option key={n.uid} value={n.uid}>
-                      {n.nama} ({formatRupiah(n.saldo)})
-                    </option>
-                  ))}
-                </select>
+                  options={nasabahList.filter((n) => n.saldo > 0).map((n) => ({
+                    value: n.uid,
+                    label: `${n.nama} (${formatRupiah(n.saldo)})`,
+                  }))}
+                />
               </div>
               <div className="space-y-1">
                 <label htmlFor="wd-direct-note" className="block text-xs font-semibold">Keterangan</label>
@@ -912,18 +910,15 @@ export default function BendaharaPage() {
             >
               <div className="space-y-1">
                 <label htmlFor="p-cat" className="block text-xs font-semibold">Kategori</label>
-                <select
+                <ThemedSelect
                   id="p-cat"
                   value={priceCatId}
-                  onChange={(e) => setPriceCatId(e.target.value)}
-                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                >
-                  {state.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nama} ({formatRupiah(c.hargaPerKg)})
-                    </option>
-                  ))}
-                </select>
+                  onChange={setPriceCatId}
+                  options={state.categories.map((c) => ({
+                    value: c.id,
+                    label: `${c.nama} (${formatRupiah(c.hargaPerKg)})`,
+                  }))}
+                />
               </div>
               <div className="space-y-1">
                 <label htmlFor="p-val" className="block text-xs font-semibold">Harga Baru (Rp/kg)</label>
@@ -1259,16 +1254,18 @@ export default function BendaharaPage() {
             ) : (
               <div className="space-y-1">
                 <label htmlFor="unit-year" className="block text-xs font-semibold text-[#525e4c]">Pilih Tahun</label>
-                <select
+                <ThemedSelect
                   id="unit-year"
                   value={unitFilterYear}
-                  onChange={(e) => setUnitFilterYear(e.target.value)}
-                  className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
-                >
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                  <option value="2027">2027</option>
-                </select>
+                  onChange={setUnitFilterYear}
+                  compact
+                  fullWidth={false}
+                  options={[
+                    { value: "2025", label: "2025" },
+                    { value: "2026", label: "2026" },
+                    { value: "2027", label: "2027" },
+                  ]}
+                />
               </div>
             )}
           </section>
@@ -1516,29 +1513,29 @@ export default function BendaharaPage() {
               </div>
               <div className="space-y-1">
                 <label htmlFor="acc-role" className="block text-xs font-semibold">Role</label>
-                <select
+                <ThemedSelect
                   id="acc-role"
                   value={accRole}
-                  onChange={(e) => setAccRole(e.target.value as Role)}
-                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                >
-                  <option value="nasabah">Nasabah</option>
-                  <option value="petugas">Petugas Timbang</option>
-                  <option value="bendahara">Bendahara</option>
-                </select>
+                  onChange={(val) => setAccRole(val as Role)}
+                  options={[
+                    { value: "nasabah", label: "Nasabah" },
+                    { value: "petugas", label: "Petugas Timbang" },
+                    { value: "bendahara", label: "Bendahara" },
+                  ]}
+                />
               </div>
               {accRole === "nasabah" ? (
                 <div className="space-y-1">
                   <label htmlFor="acc-type" className="block text-xs font-semibold">Tipe Nasabah</label>
-                  <select
+                  <ThemedSelect
                     id="acc-type"
                     value={accType}
-                    onChange={(e) => setAccType(e.target.value as NasabahType)}
-                    className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                  >
-                    <option value="perorangan">Perorangan</option>
-                    <option value="unit">Unit / Bidang</option>
-                  </select>
+                    onChange={(val) => setAccType(val as NasabahType)}
+                    options={[
+                      { value: "perorangan", label: "Perorangan" },
+                      { value: "unit", label: "Unit / Bidang" },
+                    ]}
+                  />
                 </div>
               ) : (
                 <div className="space-y-1">
@@ -1794,15 +1791,15 @@ export default function BendaharaPage() {
                 }}
                 className="space-y-3"
               >
-                <select
-                  aria-label="Jenis arus kas"
+                <ThemedSelect
+                  ariaLabel="Jenis arus kas"
                   value={cashType}
-                  onChange={(e) => setCashType(e.target.value as CashEntry["tipe"])}
-                  className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                >
-                  <option value="laba_pemilahan">Pendapatan Laba Pemilahan (+)</option>
-                  <option value="pengeluaran">Pengeluaran Operasional (-)</option>
-                </select>
+                  onChange={(val) => setCashType(val as CashEntry["tipe"])}
+                  options={[
+                    { value: "laba_pemilahan", label: "Pendapatan Laba Pemilahan (+)" },
+                    { value: "pengeluaran", label: "Pengeluaran Operasional (-)" },
+                  ]}
+                />
                 <input
                   type="number"
                   min="1"
@@ -2040,16 +2037,13 @@ export default function BendaharaPage() {
             {recapMode === "minggu" ? (
               <div className="space-y-1">
                 <label htmlFor="recap-week" className="block text-xs font-semibold text-[#525e4c]">Minggu (Patokan Jumat)</label>
-                <select
+                <ThemedSelect
                   id="recap-week"
                   value={activeRecapFriday}
-                  onChange={(e) => setRecapFriday(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
-                >
-                  {recapWeekOptions.map((w) => (
-                    <option key={w.fridayISO} value={w.fridayISO}>{w.label}</option>
-                  ))}
-                </select>
+                  onChange={setRecapFriday}
+                  compact
+                  options={recapWeekOptions.map((w) => ({ value: w.fridayISO, label: w.label }))}
+                />
               </div>
             ) : (
               <div className="space-y-1">
@@ -2195,16 +2189,18 @@ export default function BendaharaPage() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <select
-                  aria-label="Pilih tahun tren"
+                <ThemedSelect
+                  ariaLabel="Pilih tahun tren"
                   value={yearlyYear}
-                  onChange={(e) => setYearlyYear(e.target.value)}
-                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px]"
-                >
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                  <option value="2027">2027</option>
-                </select>
+                  onChange={setYearlyYear}
+                  compact
+                  fullWidth={false}
+                  options={[
+                    { value: "2025", label: "2025" },
+                    { value: "2026", label: "2026" },
+                    { value: "2027", label: "2027" },
+                  ]}
+                />
                 <div className="inline-flex p-1 bg-[#f6f8f4] rounded-lg border border-[#e1e7db] text-xs">
                   {(
                     [
@@ -2281,18 +2277,14 @@ export default function BendaharaPage() {
               }}
               className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
             >
-              <select
-                aria-label="Pilih nasabah koreksi"
+              <ThemedSelect
+                ariaLabel="Pilih nasabah koreksi"
                 value={adjNasabahId}
-                onChange={(e) => setAdjNasabahId(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
+                onChange={setAdjNasabahId}
+                placeholder="-- Nasabah --"
                 required
-              >
-                <option value="">-- Nasabah --</option>
-                {nasabahList.map((n) => (
-                  <option key={n.uid} value={n.uid}>{n.nama}</option>
-                ))}
-              </select>
+                options={nasabahList.map((n) => ({ value: n.uid, label: n.nama }))}
+              />
               <input
                 type="number"
                 step="1"
@@ -2450,16 +2442,16 @@ export default function BendaharaPage() {
             className="w-full max-w-md bg-white rounded-xl border border-[#e1e7db] p-5 space-y-4"
           >
             <h2 id="modal-status-title" className="text-base font-bold text-[#1f3318]">Ubah Status Akun</h2>
-            <select
-              aria-label="Pilih status baru"
+            <ThemedSelect
+              ariaLabel="Pilih status baru"
               value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value as AccountStatus)}
-              className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-            >
-              <option value="aktif">Aktif</option>
-              <option value="nonaktif">Nonaktif</option>
-              <option value="arsip">Arsip (saldo harus Rp 0)</option>
-            </select>
+              onChange={(val) => setNextStatus(val as AccountStatus)}
+              options={[
+                { value: "aktif", label: "Aktif" },
+                { value: "nonaktif", label: "Nonaktif" },
+                { value: "arsip", label: "Arsip (saldo harus Rp 0)" },
+              ]}
+            />
             <textarea
               rows={2}
               value={statusReason}

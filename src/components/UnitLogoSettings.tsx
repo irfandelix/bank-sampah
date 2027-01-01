@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { ImageUp, RotateCcw } from "lucide-react";
+import { ThemedSelect } from "@/components/ThemedSelect";
 import type { UnitInfo } from "@/lib/types";
 
 const DEFAULT_LOGO = "/logo-dlh.jpg";
@@ -99,18 +100,14 @@ export function UnitLogoSettings({
 
       <div className="flex flex-wrap items-center gap-2 shrink-0">
         {isInduk && units.length > 1 && (
-          <select
-            aria-label="Pilih unit untuk ubah logo"
+          <ThemedSelect
+            ariaLabel="Pilih unit untuk ubah logo"
             value={activeUnit?.id ?? currentUnitId}
-            onChange={(e) => setSelectedUnitId(e.target.value)}
-            className="px-3 py-2 text-xs font-medium border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[42px]"
-          >
-            {units.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.unitCode} · {u.nama}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedUnitId(val)}
+            options={units.map((u) => ({ value: u.id, label: `${u.unitCode} · ${u.nama}` }))}
+            compact
+            fullWidth={false}
+          />
         )}
         <input
           ref={fileRef}

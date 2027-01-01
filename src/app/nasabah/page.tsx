@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AccountQrCode } from "@/components/AccountQrCode";
+import { ThemedSelect } from "@/components/ThemedSelect";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { NoticeModal } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
@@ -381,16 +382,13 @@ export default function NasabahPage() {
             {periodMode === "minggu" ? (
               <div className="space-y-1">
                 <label htmlFor="mutasi-week" className="block text-xs font-semibold text-[#525e4c]">Pilih Minggu (Jumat)</label>
-                <select
+                <ThemedSelect
                   id="mutasi-week"
                   value={activeFriday}
-                  onChange={(e) => setSelectedFriday(e.target.value)}
-                  className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
-                >
-                  {weekOptions.map((w) => (
-                    <option key={w.fridayISO} value={w.fridayISO}>{w.label}</option>
-                  ))}
-                </select>
+                  onChange={setSelectedFriday}
+                  compact
+                  options={weekOptions.map((w) => ({ value: w.fridayISO, label: w.label }))}
+                />
               </div>
             ) : (
               <div className="space-y-1">
@@ -692,18 +690,15 @@ export default function NasabahPage() {
                 <label htmlFor="cat-pick" className="block text-xs font-semibold text-[#525e4c]">
                   Lihat Grafik Tangga (Carry-Forward)
                 </label>
-                <select
+                <ThemedSelect
                   id="cat-pick"
                   value={selectedCategoryId}
-                  onChange={(e) => setSelectedCategoryId(e.target.value)}
-                  className="w-full max-w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg bg-white min-h-[44px]"
-                >
-                  {state.categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.nama} ({formatRupiah(c.hargaPerKg)}/kg)
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedCategoryId}
+                  options={state.categories.map((c) => ({
+                    value: c.id,
+                    label: `${c.nama} (${formatRupiah(c.hargaPerKg)}/kg)`,
+                  }))}
+                />
               </div>
               <FridayStepChart rows={carryRows} />
             </div>
