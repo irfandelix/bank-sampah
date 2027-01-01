@@ -205,7 +205,7 @@ export default function PetugasPage() {
                 href={buildWhatsAppUrl(msg, n?.noHp)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold min-h-[40px]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white text-xs font-semibold min-h-[40px]"
               >
                 <MessageCircle className="w-3.5 h-3.5" aria-hidden={true} />
                 Kirim Struk WA

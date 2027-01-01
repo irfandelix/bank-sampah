@@ -4,7 +4,7 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
   const styles: Record<AccountStatus, string> = {
     aktif: "bg-emerald-50 text-emerald-800 border-emerald-200",
     nonaktif: "bg-amber-50 text-amber-800 border-amber-200",
-    arsip: "bg-slate-100 text-slate-700 border-slate-300",
+    arsip: "bg-[#f1f5ec] text-[#35402f] border-[#d2dbca]",
   };
   const labels: Record<AccountStatus, string> = {
     aktif: "Aktif",

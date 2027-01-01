@@ -90,8 +90,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *, *::before, *::after {
-    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -156,8 +158,8 @@
     color: #000000 !important;
   }
   .hero-civic {
-    background: #f3f5f4 !important;
-    color: #0a0a0a !important;
-    border: 1px solid #cbd5e1 !important;
+    background: #f6f8f4 !important;
+    color: #171d14 !important;
+    border: 1px solid #d2dbca !important;
   }
 }

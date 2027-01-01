@@ -375,14 +375,14 @@ export default function NasabahPage() {
                 <button
                   type="button"
                   onClick={() => setPeriodMode("bulan")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${periodMode === "bulan" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${periodMode === "bulan" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Bulan
                 </button>
                 <button
                   type="button"
                   onClick={() => setPeriodMode("minggu")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${periodMode === "minggu" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${periodMode === "minggu" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Minggu
                 </button>
@@ -424,14 +424,14 @@ export default function NasabahPage() {
                 <button
                   type="button"
                   onClick={() => setPrintFormat("struk")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${printFormat === "struk" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${printFormat === "struk" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   Struk
                 </button>
                 <button
                   type="button"
                   onClick={() => setPrintFormat("tabel")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${printFormat === "tabel" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${printFormat === "tabel" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   Tabel
                 </button>
@@ -528,7 +528,7 @@ export default function NasabahPage() {
                 </div>
               )}
 
-              <div className="no-print text-[11px] leading-relaxed text-[#525e4c] text-center space-y-1">
+              <div className="no-print text-xs leading-relaxed text-[#525e4c] text-center space-y-1">
                 <p>Harga tiap transaksi terkunci sesuai tanggal penimbangan. Pembulatan hanya di total akhir 80/20.</p>
                 <p className="tab-nums">Dicetak: {formatDateTimeID(new Date())}</p>
                 <p className="font-mono font-semibold text-[#171d14]">Verifikasi: {printVerifyCode}</p>
@@ -733,7 +733,7 @@ export default function NasabahPage() {
                       {row.hargaPerKg === null ? (
                         <span className="text-[#525e4c]">Belum ditetapkan</span>
                       ) : row.isCarryForward ? (
-                        <span className="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+                        <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-slate-200 font-medium">
                           Mengikuti minggu sebelumnya
                         </span>
                       ) : (
@@ -780,7 +780,7 @@ export default function NasabahPage() {
                         {row.hargaPerKg === null ? (
                           <span className="text-[#525e4c]">Belum ditetapkan</span>
                         ) : row.isCarryForward ? (
-                          <span className="inline-flex px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-medium">
+                          <span className="inline-flex px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-slate-200 font-medium">
                             Mengikuti minggu sebelumnya
                           </span>
                         ) : (

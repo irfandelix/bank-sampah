@@ -1,23 +1,36 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Bell, BellOff, Loader2 } from "lucide-react";
 
 const TOKEN_STORAGE_KEY = "bank-sampah-fcm-token";
+const noopSubscribe = () => () => {};
+
+function getPushSupportSnapshot(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "Notification" in window &&
+    "PushManager" in window
+  );
+}
+
+function getPushEnabledSnapshot(): boolean {
+  return (
+    getPushSupportSnapshot() &&
+    Notification.permission === "granted" &&
+    Boolean(window.localStorage.getItem(TOKEN_STORAGE_KEY))
+  );
+}
 
 export function PushToggleButton({ compact = false }: { compact?: boolean }) {
-  const [supported, setSupported] = useState(false);
-  const [enabled, setEnabled] = useState(false);
+  const supported = useSyncExternalStore(noopSubscribe, getPushSupportSnapshot, () => false);
+  const initialEnabled = useSyncExternalStore(noopSubscribe, getPushEnabledSnapshot, () => false);
+  const [enabledOverride, setEnabledOverride] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
-
-  useEffect(() => {
-    const ok = typeof window !== "undefined" && "serviceWorker" in navigator && "Notification" in window && "PushManager" in window;
-    setSupported(ok);
-    if (ok && Notification.permission === "granted" && window.localStorage.getItem(TOKEN_STORAGE_KEY)) {
-      setEnabled(true);
-    }
-  }, []);
+  const enabled = enabledOverride ?? initialEnabled;
+  const setEnabled = setEnabledOverride;
 
   if (!supported) return null;
 

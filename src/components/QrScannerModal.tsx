@@ -15,29 +15,30 @@ interface QrScannerModalProps {
 
 export function QrScannerModal({ open, onClose, onDetected }: QrScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [error, setError] = useState("");
+  const [cameraError, setCameraError] = useState("");
+
+  const hasDetector =
+    typeof window !== "undefined" &&
+    "BarcodeDetector" in window &&
+    typeof navigator !== "undefined" &&
+    Boolean(navigator.mediaDevices?.getUserMedia);
+
+  const error = !open
+    ? ""
+    : cameraError ||
+      (!hasDetector
+        ? "Browser ini belum mendukung scan QR kamera otomatis. Gunakan kolom pencarian nomor rekening."
+        : "");
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !hasDetector) return;
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setInterval> | null = null;
     let cancelled = false;
-    setError("");
 
     const win = window as unknown as {
-      BarcodeDetector?: new (opts: { formats: string[] }) => BarcodeDetectorLike;
+      BarcodeDetector: new (opts: { formats: string[] }) => BarcodeDetectorLike;
     };
-
-    if (!win.BarcodeDetector) {
-      setError("Browser ini belum mendukung scan QR kamera otomatis. Gunakan kolom pencarian nomor rekening.");
-      return;
-    }
-
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setError("Kamera tidak tersedia pada perangkat atau browser ini.");
-      return;
-    }
-
     const detector = new win.BarcodeDetector({ formats: ["qr_code"] });
 
     navigator.mediaDevices
@@ -68,7 +69,7 @@ export function QrScannerModal({ open, onClose, onDetected }: QrScannerModalProp
       })
       .catch(() => {
         if (!cancelled) {
-          setError("Izin kamera ditolak atau tidak ditemukan. Ketik nomor rekening secara manual.");
+          setCameraError("Izin kamera ditolak atau tidak ditemukan. Ketik nomor rekening secara manual.");
         }
       });
 
@@ -77,7 +78,7 @@ export function QrScannerModal({ open, onClose, onDetected }: QrScannerModalProp
       if (timer) clearInterval(timer);
       if (stream) stream.getTracks().forEach((t) => t.stop());
     };
-  }, [open, onClose, onDetected]);
+  }, [open, hasDetector, onClose, onDetected]);
 
   if (!open) return null;
 

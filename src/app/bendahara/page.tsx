@@ -50,10 +50,10 @@ import type { AccountStatus, CashEntry, NasabahType, Role } from "@/lib/types";
 const AUDIT_PAGE_SIZE = 15;
 
 const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = {
-  login: { label: "Masuk Sistem", className: "bg-slate-100 text-slate-700 border-slate-200" },
-  logout: { label: "Keluar Sistem", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  login: { label: "Masuk Sistem", className: "bg-[#f1f5ec] text-[#35402f] border-[#e1e7db]" },
+  logout: { label: "Keluar Sistem", className: "bg-[#f1f5ec] text-[#35402f] border-[#e1e7db]" },
   sesi_habis: { label: "Sesi Berakhir", className: "bg-amber-50 text-amber-800 border-amber-200" },
-  ganti_password: { label: "Ganti Password", className: "bg-slate-100 text-slate-700 border-slate-200" },
+  ganti_password: { label: "Ganti Password", className: "bg-[#f1f5ec] text-[#35402f] border-[#e1e7db]" },
   create_user: { label: "Akun Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   buat_unit: { label: "Unit Baru", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   ubah_status_unit: { label: "Status Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
@@ -525,20 +525,20 @@ export default function BendaharaPage() {
                   onChange={(e) => setTxQuery(e.target.value)}
                   placeholder="Cari nama / rek / jenis..."
                   aria-label="Cari transaksi setoran"
-                  className="px-3 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px] w-full sm:w-48"
+                  className="px-3 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[40px] w-full sm:w-48"
                 />
                 <input
                   type="date"
                   value={txDateFilter}
                   onChange={(e) => setTxDateFilter(e.target.value)}
                   aria-label="Filter tanggal transaksi"
-                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px]"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[40px]"
                 />
                 {(txQuery || txDateFilter) && (
                   <button
                     type="button"
                     onClick={() => { setTxQuery(""); setTxDateFilter(""); }}
-                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#e1e7db] text-[#525e4c] hover:bg-[#f1f5ec] min-h-[36px]"
+                    className="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#e1e7db] text-[#525e4c] hover:bg-[#f1f5ec] min-h-[40px]"
                   >
                     Reset
                   </button>
@@ -812,7 +812,7 @@ export default function BendaharaPage() {
               </div>
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-lg bg-[#1f3318] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]"
+                className="px-4 py-2.5 rounded-lg bg-[#1f3318] hover:bg-[#2b4521] text-white text-xs font-semibold min-h-[44px]"
               >
                 Cairkan Penuh (Saldo → 0)
               </button>
@@ -858,7 +858,7 @@ export default function BendaharaPage() {
                 role="tab"
                 aria-selected={hargaView === "update"}
                 onClick={() => setHargaView("update")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[40px] transition-colors ${
                   hargaView === "update" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c] hover:text-[#171d14]"
                 }`}
               >
@@ -869,7 +869,7 @@ export default function BendaharaPage() {
                 role="tab"
                 aria-selected={hargaView === "kategori"}
                 onClick={() => setHargaView("kategori")}
-                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[36px] transition-colors ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-md min-h-[40px] transition-colors ${
                   hargaView === "kategori" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c] hover:text-[#171d14]"
                 }`}
               >
@@ -1245,14 +1245,14 @@ export default function BendaharaPage() {
                 <button
                   type="button"
                   onClick={() => setUnitFilterMode("bulan")}
-                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "bulan" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[40px] ${unitFilterMode === "bulan" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
                 >
                   1 Bulan
                 </button>
                 <button
                   type="button"
                   onClick={() => setUnitFilterMode("tahun")}
-                  className={`px-3 py-1.5 rounded font-semibold min-h-[32px] ${unitFilterMode === "tahun" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
+                  className={`px-3 py-1.5 rounded font-semibold min-h-[40px] ${unitFilterMode === "tahun" ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"}`}
                 >
                   1 Tahun
                 </button>
@@ -1388,7 +1388,7 @@ export default function BendaharaPage() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[40px] shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white font-semibold min-h-[40px] shrink-0"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden={true} />
                   Kirim ke WA
@@ -1419,7 +1419,7 @@ export default function BendaharaPage() {
                     <tr key={r.unitId}>
                       <td className="py-2.5 px-3 font-mono font-bold tab-nums">17{r.unitCode}xxxx</td>
                       <td className="py-2.5 px-3 font-semibold text-[#171d14]">
-                        {r.nama} {r.isInduk && <span className="ml-1 text-[11px] font-medium text-[#487126]">(Induk)</span>}
+                        {r.nama} {r.isInduk && <span className="ml-1 text-xs font-medium text-[#487126]">(Induk)</span>}
                       </td>
                       <td className="py-2.5 px-3 text-[#525e4c]">
                         <div>{r.adminNama ?? "-"}</div>
@@ -1456,7 +1456,7 @@ export default function BendaharaPage() {
                                   },
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[34px]"
+                              className="px-2.5 py-1.5 rounded border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[40px]"
                             >
                               Reset PW
                             </button>
@@ -1471,7 +1471,7 @@ export default function BendaharaPage() {
                                   onConfirm: async () => setFeedback(await toggleUnitStatus(r.unitId, r.status === "aktif" ? "nonaktif" : "aktif")),
                                 })
                               }
-                              className="px-2.5 py-1.5 rounded border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[34px]"
+                              className="px-2.5 py-1.5 rounded border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[40px]"
                             >
                               {r.status === "aktif" ? "Nonaktifkan" : "Aktifkan"}
                             </button>
@@ -1605,7 +1605,7 @@ export default function BendaharaPage() {
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[40px] shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white font-semibold min-h-[40px] shrink-0"
                 >
                   <MessageCircle className="w-4 h-4" aria-hidden={true} />
                   Kirim ke WA
@@ -1662,7 +1662,7 @@ export default function BendaharaPage() {
                       ...importedCreds.map((c) => [c.nama, c.noRekening, c.tempPassword, c.unitDaftar, c.noHp ?? ""]),
                     ])
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold min-h-[34px]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white font-semibold min-h-[40px]"
                 >
                   <Download className="w-3.5 h-3.5" aria-hidden={true} />
                   Unduh Kredensial CSV
@@ -1680,7 +1680,7 @@ export default function BendaharaPage() {
                     key={st}
                     type="button"
                     onClick={() => setStatusFilter(st)}
-                    className={`px-2.5 py-1.5 rounded-md font-medium capitalize min-h-[36px] ${
+                    className={`px-2.5 py-1.5 rounded-md font-medium capitalize min-h-[40px] ${
                       statusFilter === st ? "bg-[#ecf3e5] text-[#487126] font-semibold" : "bg-[#f1f5ec] text-[#525e4c]"
                     }`}
                   >
@@ -1736,7 +1736,7 @@ export default function BendaharaPage() {
                                 },
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[36px]"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 font-semibold min-h-[40px]"
                           >
                             <KeyRound className="w-3.5 h-3.5" aria-hidden={true} />
                             Reset PW
@@ -1748,7 +1748,7 @@ export default function BendaharaPage() {
                               setNextStatus(u.statusAkun === "aktif" ? "nonaktif" : "aktif");
                               setStatusReason("");
                             }}
-                            className="px-2.5 py-1.5 rounded-md border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[36px]"
+                            className="px-2.5 py-1.5 rounded-md border border-[#e1e7db] hover:bg-[#f6f8f4] font-semibold min-h-[40px]"
                           >
                             Ubah Status
                           </button>
@@ -1898,7 +1898,7 @@ export default function BendaharaPage() {
                   onChange={(e) => setSaleNote(e.target.value)}
                   className="w-full px-3 py-2 text-sm border border-[#cdd6c5] rounded-lg min-h-[44px]"
                 />
-                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#1f3318] hover:bg-[#132f3a] text-white text-xs font-semibold min-h-[44px]">
+                <button type="submit" className="w-full py-2.5 px-4 rounded-lg bg-[#1f3318] hover:bg-[#2b4521] text-white text-xs font-semibold min-h-[44px]">
                   Simpan Penjualan Pengepul
                 </button>
               </form>
@@ -2035,14 +2035,14 @@ export default function BendaharaPage() {
                 <button
                   type="button"
                   onClick={() => setRecapMode("bulan")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "bulan" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${recapMode === "bulan" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Bulan
                 </button>
                 <button
                   type="button"
                   onClick={() => setRecapMode("minggu")}
-                  className={`py-1.5 text-xs font-semibold rounded min-h-[34px] ${recapMode === "minggu" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
+                  className={`py-1.5 text-xs font-semibold rounded min-h-[40px] ${recapMode === "minggu" ? "bg-white text-[#487126] border border-[#e1e7db]" : "text-[#525e4c]"}`}
                 >
                   1 Minggu
                 </button>
@@ -2238,7 +2238,7 @@ export default function BendaharaPage() {
                       key={k}
                       type="button"
                       onClick={() => setYearlyMetric(k)}
-                      className={`px-2.5 py-1 rounded font-semibold min-h-[28px] ${
+                      className={`px-2.5 py-1 rounded font-semibold min-h-[40px] ${
                         yearlyMetric === k ? "bg-white text-[#487126] border border-[#d2dbca]" : "text-[#525e4c]"
                       }`}
                     >
@@ -2263,7 +2263,7 @@ export default function BendaharaPage() {
                 );
               })}
             </div>
-            <div className="grid grid-cols-12 gap-1.5 text-center text-[11px] text-[#525e4c]">
+            <div className="grid grid-cols-12 gap-1.5 text-center text-xs text-[#525e4c]">
               {yearlyData.map((b) => (
                 <span key={b.label}>{b.label}</span>
               ))}
@@ -2337,7 +2337,7 @@ export default function BendaharaPage() {
             <div className="px-4 py-3 border-b border-[#e1e7db] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-[#1f3318]">Audit Logs ({filteredAuditLogs.length})</h2>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-medium">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#f1f5ec] text-[#35402f] border border-slate-200 text-xs font-medium">
                   <Lock className="w-3 h-3" aria-hidden={true} />
                   Otomatis · Tidak dapat dihapus
                 </span>
@@ -2352,7 +2352,7 @@ export default function BendaharaPage() {
                     setAuditPage(1);
                   }}
                   placeholder="Cari aksi, nama, ringkasan..."
-                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px] w-full sm:w-52"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px] w-full sm:w-52"
                 />
                 <input
                   id="audit-date"
@@ -2363,7 +2363,7 @@ export default function BendaharaPage() {
                     setAuditDateFilter(e.target.value);
                     setAuditPage(1);
                   }}
-                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[36px]"
+                  className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
                 />
                 {(auditDateFilter || auditQuery) && (
                   <button
@@ -2373,7 +2373,7 @@ export default function BendaharaPage() {
                       setAuditQuery("");
                       setAuditPage(1);
                     }}
-                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e7db] hover:bg-[#f6f8f4] min-h-[36px]"
+                    className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#e1e7db] hover:bg-[#f6f8f4] min-h-[40px]"
                   >
                     Reset
                   </button>
@@ -2389,7 +2389,7 @@ export default function BendaharaPage() {
                     const actor = state.users.find((u) => u.uid === log.actorUid);
                     const meta = AUDIT_ACTION_META[log.action] ?? {
                       label: log.action.replaceAll("_", " "),
-                      className: "bg-slate-100 text-slate-700 border-slate-200",
+                      className: "bg-[#f1f5ec] text-[#35402f] border-[#e1e7db]",
                     };
                     return (
                       <li key={log.id} className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-start justify-between gap-2 hover:bg-[#f1f5ec] transition-colors">
@@ -2424,7 +2424,7 @@ export default function BendaharaPage() {
                         type="button"
                         disabled={safeAuditPage <= 1}
                         onClick={() => setAuditPage((p) => Math.max(1, p - 1))}
-                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[40px]"
                       >
                         Sebelumnya
                       </button>
@@ -2435,7 +2435,7 @@ export default function BendaharaPage() {
                         type="button"
                         disabled={safeAuditPage >= auditTotalPages}
                         onClick={() => setAuditPage((p) => Math.min(auditTotalPages, p + 1))}
-                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[36px]"
+                        className="px-3 py-1.5 rounded-lg border border-[#cdd6c5] bg-white hover:bg-[#f6f8f4] disabled:opacity-40 font-semibold min-h-[40px]"
                       >
                         Berikutnya
                       </button>

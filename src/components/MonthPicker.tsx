@@ -39,10 +39,6 @@ export function MonthPicker({
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (open) setViewYear(parsedYear);
-  }, [open, parsedYear]);
-
-  useEffect(() => {
     if (!open) return;
     function onDocClick(e: MouseEvent) {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
@@ -83,7 +79,10 @@ export function MonthPicker({
         aria-label={ariaLabel}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          if (!open) setViewYear(parsedYear);
+          setOpen((v) => !v);
+        }}
         className={`${fullWidth ? "w-full" : ""} inline-flex items-center justify-between gap-2.5 px-3 py-2 text-xs font-medium border border-[#cdd6c5] hover:border-[#487126] rounded-lg bg-white text-[#171d14] min-h-[40px] transition-colors tab-nums`}
       >
         <span className="truncate">{displayLabel}</span>
