@@ -93,9 +93,9 @@ interface StoreContextValue {
     items: { sampahId: string; beratGram: number }[],
   ) => Promise<ActionResult & { tx?: DepositTransaction }>;
   requestWithdrawal: (catatan: string) => Promise<ActionResult>;
-  approveWithdrawal: (withdrawalId: string) => Promise<ActionResult>;
+  approveWithdrawal: (withdrawalId: string, confirmPassword?: string) => Promise<ActionResult>;
   rejectWithdrawal: (withdrawalId: string, alasan: string) => Promise<ActionResult>;
-  directWithdrawal: (nasabahId: string, catatan: string) => Promise<ActionResult>;
+  directWithdrawal: (nasabahId: string, catatan: string, confirmPassword?: string) => Promise<ActionResult>;
   createAdjustment: (
     nasabahId: string,
     selisihRupiah: number,
@@ -721,9 +721,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Pengajuan terkirim ke bendahara." };
   };
 
-  const approveWithdrawal: StoreContextValue["approveWithdrawal"] = async (withdrawalId) => {
-    if (isLiveFirebase) return postAction("approve_withdrawal", { withdrawalId });
+  const approveWithdrawal: StoreContextValue["approveWithdrawal"] = async (withdrawalId, confirmPassword) => {
+    if (isLiveFirebase) return postAction("approve_withdrawal", { withdrawalId, confirmPassword });
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    if (confirmPassword !== undefined && confirmPassword !== currentUser.passwordDemo) {
+      return { ok: false, message: "Password bendahara salah. Pencairan dibatalkan." };
+    }
     const wd = state.withdrawals.find((w) => w.id === withdrawalId);
     const nasabah = state.users.find((u) => u.uid === wd?.nasabahId);
     if (!wd || !nasabah) return { ok: false, message: "Data tidak valid" };
@@ -747,9 +750,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { ok: true, message: "Pengajuan ditolak" };
   };
 
-  const directWithdrawal: StoreContextValue["directWithdrawal"] = async (nasabahId, catatan) => {
-    if (isLiveFirebase) return postAction("direct_withdrawal", { nasabahId, catatan });
+  const directWithdrawal: StoreContextValue["directWithdrawal"] = async (nasabahId, catatan, confirmPassword) => {
+    if (isLiveFirebase) return postAction("direct_withdrawal", { nasabahId, catatan, confirmPassword });
     if (!currentUser || currentUser.role !== "bendahara") return { ok: false, message: "Akses ditolak" };
+    if (confirmPassword !== undefined && confirmPassword !== currentUser.passwordDemo) {
+      return { ok: false, message: "Password bendahara salah. Pencairan dibatalkan." };
+    }
     const nasabah = state.users.find((u) => u.uid === nasabahId);
     if (!nasabah || nasabah.saldo <= 0) return { ok: false, message: "Saldo sudah Rp 0" };
     const wdId = newId("wd");

@@ -12,6 +12,28 @@ function randPin(): string {
   return String(Math.floor(100000 + Math.random() * 900000));
 }
 
+async function verifyBendaharaPassword(user: UserAccount, password: string): Promise<boolean> {
+  const cleanPw = password ?? "";
+  if (!cleanPw || !user.username) return false;
+  const apiKey = (process.env.FIREBASE_WEB_API_KEY || process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "")
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (!apiKey) return false;
+  const res = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: toInternalAuthEmail(user.username),
+        password: cleanPw,
+        returnSecureToken: false,
+      }),
+    },
+  );
+  return res.ok;
+}
+
 export async function POST(req: NextRequest) {
   const user = await getSessionUser();
   if (!user) return unauthorized();
@@ -687,6 +709,10 @@ export async function POST(req: NextRequest) {
 
     if (action === "approve_withdrawal") {
       if (user.role !== "bendahara") return forbidden();
+      const confirmPassword = String(payload.confirmPassword ?? "");
+      if (!(await verifyBendaharaPassword(user, confirmPassword))) {
+        return jsonNoStore({ ok: false, message: "Password bendahara salah. Pencairan dibatalkan." }, 401);
+      }
       const withdrawalId = String(payload.withdrawalId ?? "");
       const wdRef = db.collection("tarik_tunai").doc(withdrawalId);
       const result = await db.runTransaction(async (t) => {
@@ -741,6 +767,10 @@ export async function POST(req: NextRequest) {
 
     if (action === "direct_withdrawal") {
       if (user.role !== "bendahara") return forbidden();
+      const confirmPassword = String(payload.confirmPassword ?? "");
+      if (!(await verifyBendaharaPassword(user, confirmPassword))) {
+        return jsonNoStore({ ok: false, message: "Password bendahara salah. Pencairan dibatalkan." }, 401);
+      }
       const nasabahId = String(payload.nasabahId ?? "");
       const catatan = String(payload.catatan ?? "").trim() || "Tarik tunai langsung (lapor ke bendahara)";
       const nRef = db.collection("users").doc(nasabahId);

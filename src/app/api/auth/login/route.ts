@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest } from "next/server";
 import {
   appendAuditServer,
@@ -10,6 +11,18 @@ import { getAdminAuth, getAdminDb, isFirebaseAdminConfigured, toInternalAuthEmai
 import type { UserAccount } from "@/lib/types";
 
 const UNIFIED_ERR = "Nomor rekening/username atau password salah";
+const MAX_FAILED_ATTEMPTS = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+
+function getClientIp(req: NextRequest): string {
+  const fwd = req.headers.get("x-forwarded-for");
+  if (fwd) return fwd.split(",")[0].trim();
+  return req.headers.get("x-real-ip")?.trim() || "unknown";
+}
+
+function rateLimitKey(ip: string, identifier: string): string {
+  return crypto.createHash("sha256").update(`${ip}|${identifier}`).digest("hex").slice(0, 32);
+}
 
 export async function POST(req: NextRequest) {
   if (!isFirebaseAdminConfigured()) {
@@ -35,15 +48,52 @@ export async function POST(req: NextRequest) {
     return jsonNoStore({ ok: false, message: "FIREBASE_WEB_API_KEY belum tersedia." }, 503);
   }
 
+  const db = getAdminDb();
+  const limitRef = db.collection("rate_limits").doc(rateLimitKey(getClientIp(req), identifier));
+
+  async function recordFailure() {
+    const nowMs = Date.now();
+    await db.runTransaction(async (t) => {
+      const snap = await t.get(limitRef);
+      const data = snap.exists ? snap.data() : undefined;
+      const inWindow = data && nowMs - Number(data.windowStart || 0) < WINDOW_MS;
+      const count = inWindow ? Number(data.count || 0) + 1 : 1;
+      const windowStart = inWindow ? Number(data.windowStart) : nowMs;
+      const blockedUntil = count >= MAX_FAILED_ATTEMPTS ? nowMs + WINDOW_MS : 0;
+      t.set(limitRef, { count, windowStart, blockedUntil, updatedAt: new Date(nowMs).toISOString() });
+    });
+  }
+
   try {
-    const db = getAdminDb();
+    const limitSnap = await limitRef.get();
+    if (limitSnap.exists) {
+      const blockedUntil = Number(limitSnap.data()?.blockedUntil || 0);
+      if (blockedUntil > Date.now()) {
+        const waitMin = Math.max(1, Math.ceil((blockedUntil - Date.now()) / 60000));
+        return jsonNoStore(
+          { ok: false, message: `Terlalu banyak percobaan login gagal. Coba lagi dalam ${waitMin} menit.` },
+          429,
+        );
+      }
+    }
+
     const aliasSnap = await db.collection("auth_aliases").doc(identifier).get();
-    if (!aliasSnap.exists) return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    if (!aliasSnap.exists) {
+      await recordFailure();
+      return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    }
 
     const alias = aliasSnap.data() as { uid: string; role: string; statusAkun: string };
-    if (alias.statusAkun !== "aktif") return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
-    if (mode === "nasabah" && alias.role !== "nasabah") return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    if (alias.statusAkun !== "aktif") {
+      await recordFailure();
+      return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    }
+    if (mode === "nasabah" && alias.role !== "nasabah") {
+      await recordFailure();
+      return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    }
     if (mode === "pengurus" && alias.role !== "bendahara" && alias.role !== "petugas") {
+      await recordFailure();
       return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
     }
 
@@ -56,13 +106,19 @@ export async function POST(req: NextRequest) {
         body: JSON.stringify({ email, password, returnSecureToken: true }),
       },
     );
-    if (!verifyRes.ok) return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    if (!verifyRes.ok) {
+      await recordFailure();
+      return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+    }
 
     const authData = (await verifyRes.json()) as { idToken: string; localId: string };
     const userSnap = await db.collection("users").doc(authData.localId).get();
     if (!userSnap.exists) return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
     const user = { ...(userSnap.data() as UserAccount), uid: userSnap.id };
     if (user.statusAkun !== "aktif") return jsonNoStore({ ok: false, message: UNIFIED_ERR }, 401);
+
+    // Bersihkan catatan gagal setelah login berhasil
+    await limitRef.delete().catch(() => {});
 
     const maxAgeSec = getSessionMaxAgeSeconds(user.role);
     const sessionCookie = await getAdminAuth().createSessionCookie(authData.idToken, {

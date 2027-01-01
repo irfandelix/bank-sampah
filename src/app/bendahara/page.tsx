@@ -115,15 +115,16 @@ export default function BendaharaPage() {
     title: string;
     message: string;
     confirmLabel: string;
-    onConfirm: () => Promise<void>;
+    requirePassword?: boolean;
+    onConfirm: (password?: string) => Promise<void>;
   } | null>(null);
   const [confirmLoading, setConfirmLoading] = useState(false);
 
-  async function runConfirmed() {
+  async function runConfirmed(password?: string) {
     if (!confirmState) return;
     setConfirmLoading(true);
     try {
-      await confirmState.onConfirm();
+      await confirmState.onConfirm(password);
       setConfirmState(null);
     } finally {
       setConfirmLoading(false);
@@ -468,8 +469,9 @@ export default function BendaharaPage() {
         message={confirmState?.message ?? ""}
         confirmLabel={confirmState?.confirmLabel ?? "Ya, Lanjutkan"}
         loading={confirmLoading}
+        requirePassword={confirmState?.requirePassword}
         onCancel={() => setConfirmState(null)}
-        onConfirm={() => void runConfirmed()}
+        onConfirm={(pw) => void runConfirmed(pw)}
       />
 
       {/* RINGKASAN */}
@@ -719,7 +721,8 @@ export default function BendaharaPage() {
                               title: "Setujui Tarik Tunai Penuh?",
                               message: `Saldo ${n?.nama ?? "nasabah"} sebesar ${formatRupiah(n?.saldo ?? w.nominal)} akan dicairkan penuh dan otomatis menjadi Rp 0.`,
                               confirmLabel: "Setujui (Saldo -> Rp 0)",
-                              onConfirm: async () => setFeedback(await approveWithdrawal(w.id)),
+                              requirePassword: true,
+                              onConfirm: async (pw) => setFeedback(await approveWithdrawal(w.id, pw)),
                             })
                           }
                           className="px-3 py-2 rounded-lg bg-[#487126] hover:bg-[#3a5c1e] text-white font-semibold min-h-[40px]"
@@ -773,8 +776,9 @@ export default function BendaharaPage() {
                   title: "Cairkan Tunai Langsung?",
                   message: `Seluruh saldo ${target.nama} (${formatRupiah(target.saldo)}) akan dicairkan penuh dan berubah menjadi Rp 0.`,
                   confirmLabel: "Ya, Cairkan",
-                  onConfirm: async () => {
-                    const res = await directWithdrawal(wdNasabahId, wdNote);
+                  requirePassword: true,
+                  onConfirm: async (pw) => {
+                    const res = await directWithdrawal(wdNasabahId, wdNote, pw);
                     setFeedback(res);
                     if (res.ok) {
                       setWdNasabahId("");
@@ -1227,6 +1231,15 @@ export default function BendaharaPage() {
                 <Download className="w-3.5 h-3.5" aria-hidden={true} />
                 Export CSV
               </button>
+              {currentUser.isInduk && isLiveFirebase && (
+                <a
+                  href="/api/backup/export"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#cdd6c5] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-[#1f3318] text-sm font-semibold min-h-[44px]"
+                >
+                  <Download className="w-4 h-4" aria-hidden={true} />
+                  Backup JSON
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -2007,6 +2020,15 @@ export default function BendaharaPage() {
                 <Download className="w-4 h-4" aria-hidden={true} />
                 Export CSV
               </button>
+              {currentUser.isInduk && isLiveFirebase && (
+                <a
+                  href="/api/backup/export"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#cdd6c5] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-[#1f3318] text-sm font-semibold min-h-[44px]"
+                >
+                  <Download className="w-4 h-4" aria-hidden={true} />
+                  Backup JSON
+                </a>
+              )}
               <a
                 href={recapWaUrl}
                 target="_blank"
