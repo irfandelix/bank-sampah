@@ -25,6 +25,7 @@ import { MonthPicker } from "@/components/MonthPicker";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
+import { downloadNasabahTemplateExcel, parseNasabahExcelFile } from "@/lib/excel-nasabah";
 import { APP_CONFIG } from "@/lib/config";
 import {
   buildMonthlyCarryForward,
@@ -1611,46 +1612,35 @@ export default function BendaharaPage() {
           <section className="bg-white border border-[#e1e7db] rounded-xl p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-sm font-bold text-[#1f3318]">Import Massal Nasabah (CSV)</h2>
-                <p className="text-xs text-[#525e4c]">Cocok untuk migrasi 208 pegawai DLH. Format kolom: <span className="font-mono">nama,tipe,no_hp</span>.</p>
+                <h2 className="text-sm font-bold text-[#1f3318]">Import Massal Nasabah (Excel)</h2>
+                <p className="text-xs text-[#525e4c]">Format kolom wajib persis 3 kolom: <span className="font-mono">nama</span>, <span className="font-mono">tipe</span>, <span className="font-mono">no_hp</span>. File otomatis ditolak jika kolom ditambah/diubah.</p>
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  downloadCsv("template-nasabah-dlh.csv", [
-                    ["nama", "tipe", "no_hp"],
-                    ["Contoh Nama Pegawai", "perorangan", "081234567890"],
-                    ["Unit Contoh", "unit", ""],
-                  ])
-                }
+                onClick={downloadNasabahTemplateExcel}
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-[#e1e7db] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-xs font-semibold min-h-[38px]"
               >
                 <Download className="w-3.5 h-3.5" aria-hidden={true} />
-                Unduh Template CSV
+                Unduh Template Excel (.xlsx)
               </button>
             </div>
             <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-dashed border-[#487126] bg-[#f1f5ec] hover:bg-[#ecf3e5] text-xs font-semibold text-[#487126] cursor-pointer min-h-[48px]">
               <Upload className="w-4 h-4" aria-hidden={true} />
-              <span>Pilih File CSV untuk Diimpor</span>
+              <span>Pilih File Excel (.xlsx) untuk Diimpor</span>
               <input
                 type="file"
-                accept=".csv,text/csv"
+                accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
                 className="sr-only"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
                   if (!file) return;
-                  const text = await file.text();
-                  const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                  const parsed: { nama: string; tipeNasabah?: NasabahType; noHp?: string }[] = [];
-                  for (const line of lines) {
-                    const sep = line.includes(";") ? ";" : ",";
-                    const parts = line.split(sep).map((p) => p.replace(/^"|"$/g, "").trim());
-                    if (!parts[0] || parts[0].toLowerCase() === "nama") continue;
-                    const tipe: NasabahType = parts[1]?.toLowerCase() === "unit" ? "unit" : "perorangan";
-                    parsed.push({ nama: parts[0], tipeNasabah: tipe, noHp: parts[2] || undefined });
+                  const parsedRes = await parseNasabahExcelFile(file);
+                  if (!parsedRes.ok) {
+                    setFeedback({ ok: false, message: parsedRes.message });
+                    return;
                   }
-                  const res = await importNasabahBatch(parsed);
+                  const res = await importNasabahBatch(parsedRes.rows);
                   setFeedback(res);
                   if (res.ok) setImportedCreds(res.created);
                 }}
