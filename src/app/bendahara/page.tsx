@@ -21,6 +21,7 @@ import {
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { ConfirmModal, NoticeModal, type ModalVariant } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
+import { MonthPicker } from "@/components/MonthPicker";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
 import { APP_CONFIG } from "@/lib/config";
@@ -619,12 +620,10 @@ export default function BendaharaPage() {
                 <h2 className="text-sm font-bold text-[#1f3318]">Peringkat Setoran Bulanan (Top 10 kg)</h2>
                 <p className="text-xs text-[#525e4c]">Khusus panel bendahara unit ini, berdasarkan total berat sampah.</p>
               </div>
-              <input
-                type="month"
+              <MonthPicker
                 value={rankMonth}
-                onChange={(e) => setRankMonth(e.target.value)}
-                aria-label="Pilih bulan peringkat setoran"
-                className="px-2.5 py-1.5 text-xs border border-[#cdd6c5] rounded-lg bg-white text-[#171d14] min-h-[36px]"
+                onChange={setRankMonth}
+                ariaLabel="Pilih bulan peringkat setoran"
               />
             </div>
             {(() => {
@@ -977,12 +976,10 @@ export default function BendaharaPage() {
                 <h2 className="text-sm font-bold text-[#1f3318]">Grafik Carry-Forward Bulanan</h2>
                 <p className="text-xs text-[#525e4c]">Minggu tanpa update otomatis mengikuti penetapan terakhir sebelumnya.</p>
               </div>
-              <input
-                type="month"
-                aria-label="Pilih bulan rekap harga"
+              <MonthPicker
+                ariaLabel="Pilih bulan rekap harga"
                 value={priceMonth}
-                onChange={(e) => setPriceMonth(e.target.value)}
-                className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
+                onChange={setPriceMonth}
               />
             </div>
             <FridayStepChart rows={carryRows} />
@@ -1251,12 +1248,12 @@ export default function BendaharaPage() {
             {unitFilterMode === "bulan" ? (
               <div className="space-y-1">
                 <label htmlFor="unit-month" className="block text-xs font-semibold text-[#525e4c]">Pilih Bulan</label>
-                <input
+                <MonthPicker
                   id="unit-month"
-                  type="month"
                   value={unitFilterMonth}
-                  onChange={(e) => setUnitFilterMonth(e.target.value)}
-                  className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
+                  onChange={setUnitFilterMonth}
+                  ariaLabel="Pilih bulan rekap unit"
+                  align="left"
                 />
               </div>
             ) : (
@@ -2031,12 +2028,13 @@ export default function BendaharaPage() {
             </div>
             <div className="space-y-1">
               <label htmlFor="recap-month" className="block text-xs font-semibold text-[#525e4c]">Bulan</label>
-              <input
+              <MonthPicker
                 id="recap-month"
-                type="month"
                 value={recapMonth}
-                onChange={(e) => setRecapMonth(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+                onChange={setRecapMonth}
+                ariaLabel="Pilih bulan rekap bendahara"
+                fullWidth
+                align="left"
               />
             </div>
             {recapMode === "minggu" ? (

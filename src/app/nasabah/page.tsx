@@ -17,6 +17,7 @@ import { AccountQrCode } from "@/components/AccountQrCode";
 import { AppShell, type NavItem } from "@/components/AppShell";
 import { NoticeModal } from "@/components/AppModal";
 import { FridayStepChart } from "@/components/FridayStepChart";
+import { MonthPicker } from "@/components/MonthPicker";
 import { NasabahGrowthChart } from "@/components/NasabahGrowthChart";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { APP_CONFIG } from "@/lib/config";
@@ -368,12 +369,13 @@ export default function NasabahPage() {
             </div>
             <div className="space-y-1">
               <label htmlFor="mutasi-month" className="block text-xs font-semibold text-[#525e4c]">Bulan</label>
-              <input
+              <MonthPicker
                 id="mutasi-month"
-                type="month"
                 value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="w-full px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[42px]"
+                onChange={setSelectedMonth}
+                ariaLabel="Pilih bulan mutasi"
+                fullWidth
+                align="left"
               />
             </div>
             {periodMode === "minggu" ? (
@@ -675,12 +677,11 @@ export default function NasabahPage() {
             </div>
             <div className="flex items-center gap-2">
               <label htmlFor="month-pick" className="text-xs font-semibold text-[#525e4c]">Bulan</label>
-              <input
+              <MonthPicker
                 id="month-pick"
-                type="month"
                 value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="px-3 py-2 text-xs border border-[#cdd6c5] rounded-lg bg-white min-h-[40px]"
+                onChange={setSelectedMonth}
+                ariaLabel="Pilih bulan harga Jumat"
               />
             </div>
           </div>
