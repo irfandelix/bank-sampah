@@ -718,11 +718,15 @@ export async function POST(req: NextRequest) {
       const result = await db.runTransaction(async (t) => {
         const wSnap = await t.get(wdRef);
         if (!wSnap.exists || wSnap.data()?.status !== "menunggu") throw new Error("INVALID_WD");
-        const nasabahId = String(wSnap.data()?.nasabahId ?? "");
+        const wData = wSnap.data()!;
+        const nasabahId = String(wData.nasabahId ?? "");
         const nRef = db.collection("users").doc(nasabahId);
         const nSnap = await t.get(nRef);
         if (!nSnap.exists) throw new Error("NOT_FOUND");
         const n = nSnap.data() as UserAccount;
+        const allowedUnits = n.unitIds ?? [n.unitId];
+        if (wData.unitId !== unitId && !allowedUnits.includes(unitId)) throw new Error("WRONG_UNIT");
+        if (!allowedUnits.includes(unitId)) throw new Error("WRONG_UNIT");
         const zeroMap: Record<string, number> = {};
         for (const k of Object.keys(n.saldoByUnit ?? { [n.unitId]: n.saldo })) zeroMap[k] = 0;
         t.update(wdRef, { nominal: n.saldo, status: "disetujui", diprosesOleh: user.uid, diprosesPada: now });
@@ -746,6 +750,9 @@ export async function POST(req: NextRequest) {
       const wSnap = await wdRef.get();
       if (!wSnap.exists || wSnap.data()?.status !== "menunggu") {
         return jsonNoStore({ ok: false, message: "Pengajuan tidak valid" }, 400);
+      }
+      if (wSnap.data()?.unitId !== unitId) {
+        return forbidden("Bendahara hanya dapat memproses pengajuan di unitnya sendiri.");
       }
       await wdRef.update({
         status: "ditolak",
@@ -779,6 +786,8 @@ export async function POST(req: NextRequest) {
         const nSnap = await t.get(nRef);
         if (!nSnap.exists) throw new Error("NOT_FOUND");
         const n = nSnap.data() as UserAccount;
+        const allowedUnits = n.unitIds ?? [n.unitId];
+        if (!allowedUnits.includes(unitId)) throw new Error("WRONG_UNIT");
         if (n.saldo <= 0) throw new Error("ZERO_SALDO");
         t.set(wdRef, {
           id: wdRef.id,
@@ -929,6 +938,7 @@ export async function POST(req: NextRequest) {
     if (code === "INACTIVE") return jsonNoStore({ ok: false, message: "Akun nasabah tidak aktif" }, 400);
     if (code === "ZERO_SALDO") return jsonNoStore({ ok: false, message: "Saldo nasabah sudah Rp 0" }, 400);
     if (code === "INVALID_WD") return jsonNoStore({ ok: false, message: "Pengajuan tarik tunai tidak valid" }, 400);
+    if (code === "WRONG_UNIT") return forbidden("Bendahara hanya dapat mencairkan nasabah yang terhubung ke unitnya sendiri.");
     return jsonNoStore({ ok: false, message: "Terjadi kesalahan server" }, 500);
   }
 }
