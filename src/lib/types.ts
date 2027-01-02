@@ -14,6 +14,9 @@ export interface UnitInfo {
   adminNama?: string;
   adminNoHp?: string;
   logoUrl?: string; // Data URL kecil (<=256px) atau path default /logo-dlh.jpg
+  lat?: number; // Koordinat GPS unit (diambil lewat HP bendahara unit)
+  lng?: number;
+  lokasiDiperbarui?: string;
   createdAt: string;
 }
 

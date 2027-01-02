@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -25,6 +26,12 @@ import { MonthPicker } from "@/components/MonthPicker";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { AccountStatusBadge, WithdrawalStatusBadge } from "@/components/StatusBadge";
 import { UnitLogoSettings } from "@/components/UnitLogoSettings";
+import { UnitLocationCard } from "@/components/UnitLocationCard";
+
+const SragenUnitsMap = dynamic(
+  () => import("@/components/SragenUnitsMap").then((m) => m.SragenUnitsMap),
+  { ssr: false, loading: () => <div className="bg-white border border-[#e1e7db] rounded-xl p-6 text-xs text-[#525e4c] text-center">Memuat peta Kabupaten Sragen...</div> },
+);
 import { CollectorCatalog } from "@/components/CollectorCatalog";
 import { EmptyState } from "@/components/EmptyState";
 import { PriceDeltaBadge } from "@/components/PriceDeltaBadge";
@@ -61,6 +68,7 @@ const AUDIT_ACTION_META: Record<string, { label: string; className: string }> = 
   ubah_status_unit: { label: "Status Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
   reset_password_admin_unit: { label: "Reset PW Admin Unit", className: "bg-amber-50 text-amber-800 border-amber-200" },
   ubah_logo_unit: { label: "Ubah Logo Unit", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
+  ubah_lokasi_unit: { label: "Ubah Lokasi GPS", className: "bg-[#ecf3e5] text-[#3a5c1e] border-[#cddbc0]" },
   import_nasabah: { label: "Import Nasabah CSV", className: "bg-emerald-50 text-emerald-800 border-emerald-200" },
   reset_password: { label: "Reset Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
   update_status_akun: { label: "Ubah Status Akun", className: "bg-amber-50 text-amber-800 border-amber-200" },
@@ -92,6 +100,7 @@ export default function BendaharaPage() {
     toggleUnitStatus,
     resetUnitAdminPassword,
     updateUnitLogo,
+    updateUnitLocation,
     createAccount,
     updateAccountStatus,
     resetUserPassword,
@@ -1430,6 +1439,8 @@ export default function BendaharaPage() {
             )}
           </section>
 
+          <SragenUnitsMap units={state.units ?? []} recapRows={unitRecapRows} />
+
           <section className="bg-white border border-[#e1e7db] rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#e1e7db]">
               <h2 className="text-sm font-bold text-[#1f3318]">Daftar &amp; Perbandingan Unit</h2>
@@ -1990,6 +2001,19 @@ export default function BendaharaPage() {
             }
             isInduk={Boolean(currentUser.isInduk)}
             onSaveLogo={updateUnitLogo}
+            onFeedback={setFeedback}
+          />
+          <UnitLocationCard
+            currentUnitId={currentUser.unitId}
+            units={
+              currentUser.isInduk && (state.units?.length ?? 0) > 0
+                ? state.units!
+                : state.currentUnit
+                  ? [state.currentUnit]
+                  : []
+            }
+            isInduk={Boolean(currentUser.isInduk)}
+            onSaveLocation={updateUnitLocation}
             onFeedback={setFeedback}
           />
           {/* Print Header */}

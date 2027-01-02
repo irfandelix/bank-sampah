@@ -72,6 +72,7 @@ interface StoreContextValue {
   toggleUnitStatus: (unitId: string, status: "aktif" | "nonaktif") => Promise<ActionResult>;
   resetUnitAdminPassword: (unitId: string) => Promise<ActionResult>;
   updateUnitLogo: (unitId: string, logoUrl: string) => Promise<ActionResult>;
+  updateUnitLocation: (unitId: string, lat: number, lng: number) => Promise<ActionResult>;
   createAccount: (input: {
     nama: string;
     role: Role;
@@ -451,6 +452,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       auditLogs: addAudit(prev, "ubah_logo_unit", unitId, logoUrl ? "Logo unit diperbarui" : "Logo unit direset ke default"),
     }));
     return { ok: true, message: logoUrl ? "Logo unit berhasil diperbarui" : "Logo unit dikembalikan ke default" };
+  };
+
+  const updateUnitLocation: StoreContextValue["updateUnitLocation"] = async (unitId, lat, lng) => {
+    if (isLiveFirebase) return postAction("update_unit_location", { unitId, lat, lng });
+    const latFixed = Number(lat.toFixed(6));
+    const lngFixed = Number(lng.toFixed(6));
+    const now = new Date().toISOString();
+    setState((prev) => ({
+      ...prev,
+      currentUnit: prev.currentUnit?.id === unitId ? { ...prev.currentUnit, lat: latFixed, lng: lngFixed, lokasiDiperbarui: now } : prev.currentUnit,
+      units: (prev.units ?? []).map((u) => (u.id === unitId ? { ...u, lat: latFixed, lng: lngFixed, lokasiDiperbarui: now } : u)),
+      auditLogs: addAudit(prev, "ubah_lokasi_unit", unitId, `Titik lokasi unit disimpan (${latFixed}, ${lngFixed})`),
+    }));
+    return { ok: true, message: `Lokasi unit disimpan (${latFixed}, ${lngFixed}).` };
   };
 
   const createAccount: StoreContextValue["createAccount"] = async (input) => {
@@ -860,6 +875,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toggleUnitStatus,
     resetUnitAdminPassword,
     updateUnitLogo,
+    updateUnitLocation,
     createAccount,
     updateAccountStatus,
     resetUserPassword,

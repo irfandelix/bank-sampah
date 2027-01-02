@@ -237,6 +237,36 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    if (action === "update_unit_location") {
+      if (user.role !== "bendahara") return forbidden("Hanya Bendahara yang dapat memperbarui titik lokasi unit.");
+      const targetUnitId = String(payload.unitId ?? unitId).trim();
+      if (!user.isInduk && targetUnitId !== unitId) {
+        return forbidden("Bendahara unit hanya dapat menyimpan lokasi unitnya sendiri.");
+      }
+      const lat = Number(payload.lat);
+      const lng = Number(payload.lng);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+        return jsonNoStore({ ok: false, message: "Koordinat GPS tidak valid." }, 400);
+      }
+      const ref = db.collection("units").doc(targetUnitId);
+      const snap = await ref.get();
+      if (!snap.exists) return jsonNoStore({ ok: false, message: "Unit tidak ditemukan" }, 404);
+      const uData = snap.data() as UnitInfo;
+      const latFixed = Number(lat.toFixed(6));
+      const lngFixed = Number(lng.toFixed(6));
+      await ref.update({ lat: latFixed, lng: lngFixed, lokasiDiperbarui: now });
+      await appendAuditServer(
+        user,
+        "ubah_lokasi_unit",
+        targetUnitId,
+        `Titik lokasi unit ${uData.nama} disimpan (${latFixed}, ${lngFixed})`,
+      );
+      return jsonNoStore({
+        ok: true,
+        message: `Lokasi unit "${uData.nama}" berhasil disimpan (${latFixed}, ${lngFixed}).`,
+      });
+    }
+
     // 1. CREATE ACCOUNT (bendahara, terisolasi per unit)
     if (action === "create_account") {
       if (user.role !== "bendahara") return forbidden();
