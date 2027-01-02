@@ -1990,32 +1990,6 @@ export default function BendaharaPage() {
       {/* REKAP & CETAK PDF BENDAHARA */}
       {tab === "rekap" && (
         <div className="space-y-4 print-sheet">
-          <UnitLogoSettings
-            currentUnitId={currentUser.unitId}
-            units={
-              currentUser.isInduk && (state.units?.length ?? 0) > 0
-                ? state.units!
-                : state.currentUnit
-                  ? [state.currentUnit]
-                  : []
-            }
-            isInduk={Boolean(currentUser.isInduk)}
-            onSaveLogo={updateUnitLogo}
-            onFeedback={setFeedback}
-          />
-          <UnitLocationCard
-            currentUnitId={currentUser.unitId}
-            units={
-              currentUser.isInduk && (state.units?.length ?? 0) > 0
-                ? state.units!
-                : state.currentUnit
-                  ? [state.currentUnit]
-                  : []
-            }
-            isInduk={Boolean(currentUser.isInduk)}
-            onSaveLocation={updateUnitLocation}
-            onFeedback={setFeedback}
-          />
           {/* Print Header */}
           <div className="print-only hidden border-b border-slate-400 pb-3 mb-4">
             <div className="flex items-start justify-between gap-4">
@@ -2092,6 +2066,33 @@ export default function BendaharaPage() {
               </button>
             </div>
           </div>
+
+          <UnitLogoSettings
+            currentUnitId={currentUser.unitId}
+            units={
+              currentUser.isInduk && (state.units?.length ?? 0) > 0
+                ? state.units!
+                : state.currentUnit
+                  ? [state.currentUnit]
+                  : []
+            }
+            isInduk={Boolean(currentUser.isInduk)}
+            onSaveLogo={updateUnitLogo}
+            onFeedback={setFeedback}
+          />
+          <UnitLocationCard
+            currentUnitId={currentUser.unitId}
+            units={
+              currentUser.isInduk && (state.units?.length ?? 0) > 0
+                ? state.units!
+                : state.currentUnit
+                  ? [state.currentUnit]
+                  : []
+            }
+            isInduk={Boolean(currentUser.isInduk)}
+            onSaveLocation={updateUnitLocation}
+            onFeedback={setFeedback}
+          />
 
           {/* Filter Periode */}
           <section className="no-print bg-white border border-[#e1e7db] rounded-xl p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
